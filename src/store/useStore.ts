@@ -74,6 +74,12 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "rotcode-storage",
+      partialize: (state) => ({
+        aura: state.aura,
+        completedProblemIds: state.completedProblemIds,
+        currentProblemId: state.currentProblemId,
+        isVimMode: state.isVimMode,
+      }),
     }
   )
 );
