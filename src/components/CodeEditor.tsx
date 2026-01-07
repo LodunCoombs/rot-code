@@ -1,0 +1,79 @@
+import React, { useRef, useEffect } from "react";
+import Editor, { type OnMount } from "@monaco-editor/react";
+// @ts-ignore
+import { initVimMode } from "monaco-vim";
+import { useStore } from "../store/useStore";
+
+interface CodeEditorProps {
+  initialCode?: string;
+  onChange?: (value: string | undefined) => void;
+}
+
+export const CodeEditor: React.FC<CodeEditorProps> = ({
+  initialCode = "// Write your code here...",
+  onChange,
+}) => {
+  const { isVimMode } = useStore();
+  const editorRef = useRef<any>(null);
+  const vimModeRef = useRef<any>(null);
+  const statusNodeRef = useRef<HTMLDivElement>(null);
+
+  const handleEditorDidMount: OnMount = (editor, _monaco) => {
+    editorRef.current = editor;
+
+    // Configure editor
+    editor.updateOptions({
+      fontFamily: "'Fira Code', 'Consolas', monospace",
+      fontSize: 14,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      automaticLayout: true,
+      theme: "vs-dark",
+    });
+  };
+
+  useEffect(() => {
+    if (!editorRef.current || !statusNodeRef.current) return;
+
+    if (isVimMode) {
+      const vim = initVimMode(editorRef.current, statusNodeRef.current);
+      vimModeRef.current = vim;
+    } else {
+      if (vimModeRef.current) {
+        vimModeRef.current.dispose();
+        vimModeRef.current = null;
+      }
+    }
+
+    return () => {
+      if (vimModeRef.current) {
+        vimModeRef.current.dispose();
+        vimModeRef.current = null;
+      }
+    };
+  }, [isVimMode]);
+
+  return (
+    <div className="flex flex-col h-full relative group">
+      <Editor
+        height="100%"
+        defaultLanguage="typescript"
+        defaultValue={initialCode}
+        onMount={handleEditorDidMount}
+        onChange={onChange}
+        theme="vs-dark"
+        options={{
+          padding: { top: 16 },
+        }}
+      />
+
+      {/* Vim Status Bar */}
+      <div
+        ref={statusNodeRef}
+        className={`bg-[#007acc] text-white text-xs font-mono px-2 py-1 absolute bottom-0 left-0 right-0 z-10 ${
+          isVimMode ? "block" : "hidden"
+        }`}
+      />
+    </div>
+  );
+};
