@@ -6,8 +6,14 @@ import { VideoPlayer } from "../components/VideoPlayer";
 import { PROBLEMS } from "../data/problems";
 
 export const Arena: React.FC = () => {
-  const { aura, increaseAura, decreaseAura, isVimMode, toggleVimMode } =
-    useStore();
+  const {
+    aura,
+    increaseAura,
+    decreaseAura,
+    isVimMode,
+    toggleVimMode,
+    randomizeVideo,
+  } = useStore();
   const [currentProblem] = useState(PROBLEMS[0]);
   const [code, setCode] = useState(currentProblem.defaultCode);
   const [result, setResult] = useState<{
@@ -16,6 +22,9 @@ export const Arena: React.FC = () => {
   } | null>(null);
 
   const handleRunCode = () => {
+    // Every submission triggers a video change for maximum brain rot
+    randomizeVideo();
+
     try {
       // 1. Prepare the function
       // We wrap the user code to extract the function

@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { RefreshCw } from "lucide-react";
-
-const BRAIN_ROT_VIDEOS = [
-  "https://www.youtube.com/watch?v=u7kdVe8q5zs", // Minecraft
-  "https://www.youtube.com/watch?v=Xo16J6fT1bE", // Subway
-  "https://www.youtube.com/watch?v=lcPTDc9vHkE", // Slime
-];
+import { useStore } from "../store/useStore";
 
 // Helper to get YouTube ID from URL
 const getYoutubeId = (url: string) => {
@@ -15,24 +10,13 @@ const getYoutubeId = (url: string) => {
 };
 
 export const VideoPlayer: React.FC = () => {
-  const [videoUrl, setVideoUrl] = useState(
-    () => BRAIN_ROT_VIDEOS[Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)]
-  );
+  const { videoUrl, randomizeVideo } = useStore();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsClient(true);
   }, []);
-
-  const randomizeVideo = () => {
-    let newUrl;
-    do {
-      newUrl =
-        BRAIN_ROT_VIDEOS[Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)];
-    } while (newUrl === videoUrl && BRAIN_ROT_VIDEOS.length > 1);
-    setVideoUrl(newUrl);
-  };
 
   if (!isClient) return <div className="w-full h-full bg-black" />;
 
