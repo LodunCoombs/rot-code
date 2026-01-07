@@ -25,6 +25,7 @@ interface AppState {
   setVideoCount: (count: number) => void;
   toggleMute: (index: number) => void;
   randomizeVideo: () => void;
+  randomizeSingleVideo: (index: number) => void;
 }
 
 const BRAIN_ROT_VIDEOS = [
@@ -137,6 +138,27 @@ export const useStore = create<AppState>()(
 
         set({ videoUrls: newUrls, videoStartTimes: newStartTimes });
       },
+
+      randomizeSingleVideo: (index) => {
+        const { videoUrls, videoStartTimes } = get();
+        const availablePool = BRAIN_ROT_VIDEOS.filter(
+          (v) => !videoUrls.includes(v.url)
+        );
+
+        if (availablePool.length === 0) return;
+
+        const randomIndex = Math.floor(Math.random() * availablePool.length);
+        const selectedVideo = availablePool[randomIndex];
+
+        const newUrls = [...videoUrls];
+        const newStartTimes = [...videoStartTimes];
+
+        newUrls[index] = selectedVideo.url;
+        const maxStart = Math.floor(selectedVideo.duration * 0.9);
+        newStartTimes[index] = Math.floor(Math.random() * maxStart);
+
+        set({ videoUrls: newUrls, videoStartTimes: newStartTimes });
+      },
     }),
     {
       name: "rotcode-storage",
@@ -148,8 +170,6 @@ export const useStore = create<AppState>()(
         userSolutions: state.userSolutions,
         fontSize: state.fontSize,
         videoCount: state.videoCount,
-        videoUrls: state.videoUrls,
-        mutedVideos: state.mutedVideos,
       }),
     }
   )

@@ -72,6 +72,11 @@ export const Arena: React.FC = () => {
     setActiveTab("results");
   }, [currentProblem, userSolutions]);
 
+  // Randomize video on mount
+  useEffect(() => {
+    randomizeVideo();
+  }, [randomizeVideo]);
+
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
       case "Low Aura":
