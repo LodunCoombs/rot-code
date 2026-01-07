@@ -15,19 +15,22 @@ const getYoutubeId = (url: string) => {
 };
 
 export const VideoPlayer: React.FC = () => {
-  const [videoUrl, setVideoUrl] = useState(BRAIN_ROT_VIDEOS[0]);
+  const [videoUrl, setVideoUrl] = useState(
+    () => BRAIN_ROT_VIDEOS[Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)]
+  );
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsClient(true);
-    setVideoUrl(
-      BRAIN_ROT_VIDEOS[Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)]
-    );
   }, []);
 
   const randomizeVideo = () => {
-    const newUrl =
-      BRAIN_ROT_VIDEOS[Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)];
+    let newUrl;
+    do {
+      newUrl =
+        BRAIN_ROT_VIDEOS[Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)];
+    } while (newUrl === videoUrl && BRAIN_ROT_VIDEOS.length > 1);
     setVideoUrl(newUrl);
   };
 

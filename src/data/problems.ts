@@ -4,7 +4,7 @@ export interface Problem {
   description: string;
   defaultCode: string;
   examples: { input: string; output: string }[];
-  testCases: { input: any[]; output: any }[];
+  testCases: { input: [number[], number]; output: number[] }[];
 }
 
 export const PROBLEMS: Problem[] = [

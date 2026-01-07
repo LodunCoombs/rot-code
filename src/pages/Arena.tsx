@@ -20,8 +20,6 @@ export const Arena: React.FC = () => {
       // 1. Prepare the function
       // We wrap the user code to extract the function
       // This is a naive implementation for the hackathon/MVP vibe
-      // eslint-disable-next-line no-new-func
-      // Maybe we should disable the ESLINT error for "any" types. Or, refactor our code
 
       const userFunc = new Function(`
         ${code}
@@ -33,12 +31,14 @@ export const Arena: React.FC = () => {
       for (const testCase of currentProblem.testCases) {
         const [nums, target] = testCase.input;
         const expected = JSON.stringify(
-          testCase.output.sort((a: number, b: number) => a - b)
+          [...testCase.output].sort((a: number, b: number) => a - b)
         );
 
         const result = userFunc(nums, target);
         const actual = JSON.stringify(
-          result ? result.sort((a: number, b: number) => a - b) : []
+          Array.isArray(result)
+            ? [...result].sort((a: number, b: number) => a - b)
+            : []
         );
 
         if (actual !== expected) {
@@ -53,11 +53,12 @@ export const Arena: React.FC = () => {
         increaseAura(1000);
         setResult({ success: true, message: "ACCEPTED! +1000 AURA" });
       }
-    } catch (err: any) {
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
       decreaseAura(500);
       setResult({
         success: false,
-        message: `Runtime Error: ${err.message}. -500 AURA`,
+        message: `Runtime Error: ${errorMessage}. -500 AURA`,
       });
     }
 

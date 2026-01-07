@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import Editor, { type OnMount } from "@monaco-editor/react";
-// @ts-ignore
+import type { editor } from "monaco-editor";
 import { initVimMode } from "monaco-vim";
 import { useStore } from "../store/useStore";
 
@@ -14,11 +14,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   onChange,
 }) => {
   const { isVimMode } = useStore();
-  const editorRef = useRef<any>(null);
-  const vimModeRef = useRef<any>(null);
+  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const vimModeRef = useRef<{ dispose(): void } | null>(null);
   const statusNodeRef = useRef<HTMLDivElement>(null);
 
-  const handleEditorDidMount: OnMount = (editor, _monaco) => {
+  const handleEditorDidMount: OnMount = (editor) => {
     editorRef.current = editor;
 
     // Configure editor
