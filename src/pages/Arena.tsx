@@ -48,6 +48,13 @@ export const Arena: React.FC = () => {
   const [testResult, setTestResult] = useState<{
     success: boolean;
     message: string;
+    passedCount?: number;
+    totalCount?: number;
+    firstFailure?: {
+      input: string;
+      expected: string;
+      actual: string;
+    };
   } | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<"results" | "console">("results");
@@ -55,6 +62,7 @@ export const Arena: React.FC = () => {
 
   // Reset code when problem changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCode(userSolutions[currentProblem.id] || currentProblem.defaultCode);
     setResult(null);
     setTestResult(null);
@@ -115,61 +123,61 @@ export const Arena: React.FC = () => {
   const handleRunCode = () => {
     randomizeVideo();
     setLogs([]);
-    setActiveTab("console");
+    setActiveTab("results");
 
-    const interceptedLogs: string[] = [];
-    const originalLog = console.log;
-    console.log = (...args) => {
-      interceptedLogs.push(
-        args
-          .map((a) => {
-            if (typeof a === "object") return JSON.stringify(a);
-            return String(a);
-          })
-          .join(" ")
-      );
+    const difficultyAuraMap = {
+      "Low Aura": 1000,
+      "Mid Aura": 2000,
+      "High Aura": 3000,
+      "Gigachad Aura": 5000,
     };
+    const rewardAmount =
+      difficultyAuraMap[
+        currentProblem.difficulty as keyof typeof difficultyAuraMap
+      ] || 1000;
 
-    try {
-      const difficultyAuraMap = {
-        "Low Aura": 1000,
-        "Mid Aura": 2000,
-        "High Aura": 3000,
-        "Gigachad Aura": 5000,
-      };
-      const rewardAmount =
-        difficultyAuraMap[
-          currentProblem.difficulty as keyof typeof difficultyAuraMap
-        ] || 1000;
+    const funcNameMatch = currentProblem.defaultCode.match(/function\s+(\w+)/);
+    const funcName = funcNameMatch ? funcNameMatch[1] : "";
 
-      const funcNameMatch =
-        currentProblem.defaultCode.match(/function\s+(\w+)/);
-      const funcName = funcNameMatch ? funcNameMatch[1] : "";
-
-      const userFunc = new Function(`
-        ${code}
-        return ${funcName};
-      `)();
-
-      let allPassed = true;
-      for (const testCase of currentProblem.testCases) {
-        const input = testCase.input;
-        const expected = JSON.stringify(testCase.output);
-
-        const result = userFunc(...input);
-        const actual = JSON.stringify(result);
-
-        if (actual !== expected) {
-          allPassed = false;
-          throw new Error(
-            `Failed: Input ${JSON.stringify(
-              input
-            )} -> Expected ${expected}, got ${actual}`
-          );
-        }
+    // Create worker
+    const worker = new Worker(
+      new URL("../workers/codeRunner.ts", import.meta.url),
+      {
+        type: "module",
       }
+    );
 
-      if (allPassed) {
+    const timeoutId = setTimeout(() => {
+      worker.terminate();
+      decreaseAura(100);
+      const failureMessage =
+        "TETANUS ERROR: Execution Timed Out (2s). -100 AURA";
+      setResult({
+        success: false,
+        message: failureMessage,
+      });
+      setTestResult({
+        success: false,
+        message: failureMessage,
+      });
+      setTimeout(() => setResult(null), 4000);
+    }, 2000);
+
+    worker.onmessage = (e) => {
+      clearTimeout(timeoutId);
+      worker.terminate();
+
+      const {
+        success,
+        error,
+        logs: workerLogs,
+        passedCount,
+        totalCount,
+        firstFailure,
+      } = e.data;
+      setLogs(workerLogs);
+
+      if (success) {
         const firstTime = markProblemComplete(currentProblem.id, rewardAmount);
         const successMessage = firstTime
           ? `ACCEPTED! +${rewardAmount.toLocaleString()} AURA`
@@ -182,13 +190,36 @@ export const Arena: React.FC = () => {
         setTestResult({
           success: true,
           message: successMessage,
+          passedCount,
+          totalCount,
+        });
+      } else {
+        decreaseAura(100);
+        const failureMessage = error
+          ? `Error: ${error}. -100 AURA`
+          : `Wrong Answer. -100 AURA`;
+
+        setResult({
+          success: false,
+          message: failureMessage,
+        });
+        setTestResult({
+          success: false,
+          message: failureMessage,
+          passedCount,
+          totalCount,
+          firstFailure,
         });
       }
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Unknown error";
-      decreaseAura(100);
-      const failureMessage = `Error: ${errorMessage}. -100 AURA`;
 
+      setTimeout(() => setResult(null), 4000);
+    };
+
+    worker.onerror = (err) => {
+      clearTimeout(timeoutId);
+      worker.terminate();
+      decreaseAura(100);
+      const failureMessage = `Worker Error: ${err.message}. -100 AURA`;
       setResult({
         success: false,
         message: failureMessage,
@@ -197,12 +228,14 @@ export const Arena: React.FC = () => {
         success: false,
         message: failureMessage,
       });
-    } finally {
-      console.log = originalLog;
-      setLogs(interceptedLogs);
-    }
+      setTimeout(() => setResult(null), 4000);
+    };
 
-    setTimeout(() => setResult(null), 4000);
+    worker.postMessage({
+      code,
+      funcName,
+      testCases: currentProblem.testCases,
+    });
   };
 
   return (
@@ -261,12 +294,12 @@ export const Arena: React.FC = () => {
                   }`}
                 >
                   <div
-                    className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-colors ${
+                    className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-all ${
                       isCompleted
                         ? `${colors.dimBg} ${colors.text}`
                         : isActive
                         ? `${colors.bg} text-black`
-                        : "bg-neutral-800 text-neutral-500"
+                        : `${colors.lightBg} ${colors.lightText} opacity-40 group-hover:opacity-100`
                     }`}
                   >
                     {isCompleted ? <Trophy size={16} /> : p.title.charAt(0)}
@@ -445,9 +478,69 @@ export const Arena: React.FC = () => {
                         ) : (
                           <XCircle size={16} />
                         )}
-                        {testResult.success ? "SUCCESS" : "ERROR"}
+                        {testResult.success ? "SUCCESS" : "WRONG ANSWER"}
                       </div>
-                      {testResult.message}
+                      <div className="mb-2 text-xs opacity-80">
+                        {testResult.message}
+                      </div>
+
+                      {testResult.totalCount !== undefined && (
+                        <div className="mt-4 flex flex-col gap-3">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-2 bg-neutral-800 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full transition-all duration-500 ${
+                                  testResult.success
+                                    ? "bg-green-500"
+                                    : "bg-red-500"
+                                }`}
+                                style={{
+                                  width: `${
+                                    (testResult.passedCount! /
+                                      testResult.totalCount!) *
+                                    100
+                                  }%`,
+                                }}
+                              />
+                            </div>
+                            <span className="text-xs font-bold font-mono">
+                              {testResult.passedCount}/{testResult.totalCount}{" "}
+                              PASSED
+                            </span>
+                          </div>
+
+                          {!testResult.success && testResult.firstFailure && (
+                            <div className="bg-black/40 rounded-lg p-4 border border-red-500/10 space-y-3 font-mono text-xs">
+                              <div className="flex flex-col gap-1">
+                                <span className="text-neutral-500 uppercase text-[10px] font-bold">
+                                  Last Input
+                                </span>
+                                <code className="text-neutral-200">
+                                  {testResult.firstFailure.input}
+                                </code>
+                              </div>
+                              <div className="grid grid-cols-2 gap-4">
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-neutral-500 uppercase text-[10px] font-bold">
+                                    Expected
+                                  </span>
+                                  <code className="text-green-400">
+                                    {testResult.firstFailure.expected}
+                                  </code>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-neutral-500 uppercase text-[10px] font-bold">
+                                    Actual
+                                  </span>
+                                  <code className="text-red-400">
+                                    {testResult.firstFailure.actual}
+                                  </code>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

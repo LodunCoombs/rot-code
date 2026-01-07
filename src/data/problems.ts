@@ -27,6 +27,9 @@ export const PROBLEMS: Problem[] = [
       { input: [[2, 7, 11, 15], 9], output: [0, 1] },
       { input: [[3, 2, 4], 6], output: [1, 2] },
       { input: [[3, 3], 6], output: [0, 1] },
+      { input: [[1, 5, 5, 9], 10], output: [0, 3] },
+      { input: [[0, 4, 3, 0], 0], output: [0, 3] },
+      { input: [[-1, -2, -3, -4, -5], -8], output: [2, 4] },
     ],
   },
   {
@@ -48,6 +51,10 @@ export const PROBLEMS: Problem[] = [
       { input: [-121], output: false },
       { input: [10], output: false },
       { input: [12321], output: true },
+      { input: [0], output: true },
+      { input: [11], output: true },
+      { input: [1001], output: true },
+      { input: [123456], output: false },
     ],
   },
   {
@@ -71,6 +78,10 @@ export const PROBLEMS: Problem[] = [
       { input: ["(]"], output: false },
       { input: ["([)]"], output: false },
       { input: ["{[]}"], output: true },
+      { input: ["["], output: false },
+      { input: ["]"], output: false },
+      { input: ["((()))"], output: true },
+      { input: ["()("], output: false },
     ],
   },
   {
@@ -88,6 +99,7 @@ export const PROBLEMS: Problem[] = [
       { input: "n = 5", output: '["1","2","Fizz","4","Buzz"]' },
     ],
     testCases: [
+      { input: [1], output: ["1"] },
       { input: [3], output: ["1", "2", "Fizz"] },
       { input: [5], output: ["1", "2", "Fizz", "4", "Buzz"] },
       {
@@ -110,6 +122,7 @@ export const PROBLEMS: Problem[] = [
           "FizzBuzz",
         ],
       },
+      { input: [0], output: [] },
     ],
   },
   {
@@ -131,6 +144,9 @@ export const PROBLEMS: Problem[] = [
       { input: [[4, 2, 0, 3, 2, 5]], output: 9 },
       { input: [[1, 1, 1]], output: 0 },
       { input: [[3, 0, 2, 0, 4]], output: 7 },
+      { input: [[5, 4, 3, 2, 1]], output: 0 },
+      { input: [[1, 2, 3, 4, 5]], output: 0 },
+      { input: [[0, 0, 0, 0]], output: 0 },
     ],
   },
   {
@@ -165,6 +181,20 @@ export const PROBLEMS: Problem[] = [
       },
       { input: [[], [1]], output: 1.0 },
       { input: [[2], []], output: 2.0 },
+      {
+        input: [
+          [1, 2, 3],
+          [4, 5, 6],
+        ],
+        output: 3.5,
+      },
+      {
+        input: [
+          [1, 1, 1],
+          [1, 1, 1],
+        ],
+        output: 1.0,
+      },
     ],
   },
 ];
