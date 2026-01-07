@@ -18,8 +18,9 @@ interface AppState {
   fontSize: number;
   setFontSize: (size: number) => void;
 
-  videoUrl: string;
-  setVideoUrl: (url: string) => void;
+  videoUrls: string[];
+  videoCount: number;
+  setVideoCount: (count: number) => void;
   randomizeVideo: () => void;
 }
 
@@ -70,18 +71,28 @@ export const useStore = create<AppState>()(
       fontSize: 16,
       setFontSize: (size) => set({ fontSize: size }),
 
-      videoUrl: BRAIN_ROT_VIDEOS[0],
-      setVideoUrl: (url) => set({ videoUrl: url }),
+      videoUrls: [BRAIN_ROT_VIDEOS[0]],
+      videoCount: 1,
+      setVideoCount: (count) => {
+        set({ videoCount: count });
+        get().randomizeVideo();
+      },
       randomizeVideo: () => {
-        const currentUrl = get().videoUrl;
-        let newUrl;
-        do {
-          newUrl =
-            BRAIN_ROT_VIDEOS[
-              Math.floor(Math.random() * BRAIN_ROT_VIDEOS.length)
-            ];
-        } while (newUrl === currentUrl && BRAIN_ROT_VIDEOS.length > 1);
-        set({ videoUrl: newUrl });
+        const { videoCount } = get();
+        const newUrls: string[] = [];
+        const availableVideos = [...BRAIN_ROT_VIDEOS];
+
+        for (let i = 0; i < videoCount; i++) {
+          if (availableVideos.length === 0) break;
+          const randomIndex = Math.floor(
+            Math.random() * availableVideos.length
+          );
+          newUrls.push(availableVideos[randomIndex]);
+          // Remove the selected video to avoid duplicates in the same view if possible
+          availableVideos.splice(randomIndex, 1);
+        }
+
+        set({ videoUrls: newUrls });
       },
     }),
     {
@@ -93,6 +104,7 @@ export const useStore = create<AppState>()(
         isVimMode: state.isVimMode,
         userSolutions: state.userSolutions,
         fontSize: state.fontSize,
+        videoCount: state.videoCount,
       }),
     }
   )

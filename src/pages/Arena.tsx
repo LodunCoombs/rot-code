@@ -31,6 +31,8 @@ export const Arena: React.FC = () => {
     setUserSolution,
     fontSize,
     setFontSize,
+    videoCount,
+    setVideoCount,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -150,8 +152,7 @@ export const Arena: React.FC = () => {
     const timeoutId = setTimeout(() => {
       worker.terminate();
       decreaseAura(100);
-      const failureMessage =
-        "TETANUS ERROR: Execution Timed Out (2s). -100 AURA";
+      const failureMessage = "ERROR: Execution Timed Out (2s). -100 AURA";
       setResult({
         success: false,
         message: failureMessage,
@@ -263,7 +264,7 @@ export const Arena: React.FC = () => {
           )}
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="p-2 hover:bg-neutral-800 rounded-lg text-neutral-400 transition-colors"
+            className="p-2 hover:bg-neutral-800 rounded-lg text-neutral-400 transition-colors cursor-pointer"
           >
             <LayoutList size={20} />
           </button>
@@ -285,7 +286,7 @@ export const Arena: React.FC = () => {
                 <button
                   key={p.id}
                   onClick={() => setCurrentProblem(p.id)}
-                  className={`group flex items-center p-3 rounded-xl transition-all ${
+                  className={`group flex items-center p-3 rounded-xl transition-all cursor-pointer ${
                     isSidebarOpen ? "gap-3" : "justify-center"
                   } ${
                     isActive
@@ -434,7 +435,7 @@ export const Arena: React.FC = () => {
             <div className="flex border-b border-neutral-800 px-4">
               <button
                 onClick={() => setActiveTab("results")}
-                className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 ${
+                className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 cursor-pointer ${
                   activeTab === "results"
                     ? "border-green-500 text-green-500"
                     : "border-transparent text-neutral-500 hover:text-neutral-300"
@@ -444,7 +445,7 @@ export const Arena: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveTab("console")}
-                className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2 ${
+                className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2 cursor-pointer ${
                   activeTab === "console"
                     ? "border-green-500 text-green-500"
                     : "border-transparent text-neutral-500 hover:text-neutral-300"
@@ -455,7 +456,7 @@ export const Arena: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 font-mono text-sm">
+            <div className="flex-1 overflow-y-auto p-6 font-mono text-sm lg:text-base">
               {activeTab === "results" ? (
                 <div className="space-y-4">
                   {!testResult && (
@@ -480,7 +481,7 @@ export const Arena: React.FC = () => {
                         )}
                         {testResult.success ? "SUCCESS" : "WRONG ANSWER"}
                       </div>
-                      <div className="mb-2 text-xs opacity-80">
+                      <div className="mb-2 text-xs lg:text-sm opacity-80">
                         {testResult.message}
                       </div>
 
@@ -510,7 +511,7 @@ export const Arena: React.FC = () => {
                           </div>
 
                           {!testResult.success && testResult.firstFailure && (
-                            <div className="bg-black/40 rounded-lg p-4 border border-red-500/10 space-y-3 font-mono text-xs">
+                            <div className="bg-black/40 rounded-lg p-4 border border-red-500/10 space-y-3 font-mono text-xs lg:text-sm">
                               <div className="flex flex-col gap-1">
                                 <span className="text-neutral-500 uppercase text-[10px] font-bold">
                                   Last Input
@@ -572,7 +573,7 @@ export const Arena: React.FC = () => {
                 <div className="flex items-center gap-2 bg-neutral-800/50 p-1 rounded-lg border border-neutral-700/50">
                   <button
                     onClick={() => setFontSize(Math.max(8, fontSize - 1))}
-                    className="p-1.5 hover:bg-neutral-800 rounded-md text-neutral-400 transition-colors"
+                    className="p-1.5 hover:bg-neutral-800 rounded-md text-neutral-400 transition-colors cursor-pointer"
                     title="Decrease Font Size"
                   >
                     <Minus size={14} />
@@ -582,7 +583,7 @@ export const Arena: React.FC = () => {
                   </span>
                   <button
                     onClick={() => setFontSize(Math.min(72, fontSize + 1))}
-                    className="p-1.5 hover:bg-neutral-800 rounded-md text-neutral-400 transition-colors"
+                    className="p-1.5 hover:bg-neutral-800 rounded-md text-neutral-400 transition-colors cursor-pointer"
                     title="Increase Font Size"
                   >
                     <Plus size={14} />
@@ -591,7 +592,7 @@ export const Arena: React.FC = () => {
 
                 <button
                   onClick={toggleVimMode}
-                  className={`text-[10px] font-bold px-3 py-2 rounded-lg border transition-all uppercase tracking-wider ${
+                  className={`text-[10px] font-bold px-3 py-2 rounded-lg border transition-all uppercase tracking-wider cursor-pointer ${
                     isVimMode
                       ? "bg-blue-500/20 border-blue-500 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]"
                       : "bg-neutral-800/50 border-neutral-700/50 text-neutral-500 hover:text-neutral-300"
@@ -600,13 +601,21 @@ export const Arena: React.FC = () => {
                   VIM MODE: {isVimMode ? "ON" : "OFF"}
                 </button>
               </div>
-              <button
-                onClick={handleRunCode}
-                className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-black uppercase tracking-tighter flex items-center gap-3 transition-all active:scale-95 shadow-[0_0_30px_rgba(22,163,74,0.3)] hover:shadow-[0_0_40px_rgba(22,163,74,0.5)]"
-              >
-                <Play size={20} fill="currentColor" />
-                Run Code
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setVideoCount(videoCount === 1 ? 2 : 1)}
+                  className="bg-neutral-800 hover:bg-neutral-700 text-neutral-400 px-4 py-3 rounded-xl font-bold text-xs uppercase transition-all cursor-pointer"
+                >
+                  {videoCount === 1 ? "Double Video" : "Single Video"}
+                </button>
+                <button
+                  onClick={handleRunCode}
+                  className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-black uppercase tracking-tighter flex items-center gap-3 transition-all active:scale-95 shadow-[0_0_30px_rgba(22,163,74,0.3)] hover:shadow-[0_0_40px_rgba(22,163,74,0.5)] cursor-pointer"
+                >
+                  <Play size={20} fill="currentColor" />
+                  Run Code
+                </button>
+              </div>
             </div>
           </div>
         </div>

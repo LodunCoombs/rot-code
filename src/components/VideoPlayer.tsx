@@ -10,7 +10,7 @@ const getYoutubeId = (url: string) => {
 };
 
 export const VideoPlayer: React.FC = () => {
-  const { videoUrl, randomizeVideo } = useStore();
+  const { videoUrls, randomizeVideo } = useStore();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -20,28 +20,45 @@ export const VideoPlayer: React.FC = () => {
 
   if (!isClient) return <div className="w-full h-full bg-black" />;
 
-  const videoId = getYoutubeId(videoUrl);
-
   return (
     <div className="w-full h-full relative bg-black group overflow-hidden">
-      {videoId ? (
-        <div className="absolute inset-0 pointer-events-none scale-110">
-          <iframe
-            width="100%"
-            height="100%"
-            src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1`}
-            title="Brain Rot"
-            frameBorder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            style={{ width: "100%", height: "100%", pointerEvents: "none" }}
-          />
-        </div>
-      ) : (
-        <div className="text-white text-xs p-4">Invalid Video ID</div>
-      )}
+      <div
+        className={`w-full h-full grid gap-1 ${
+          videoUrls.length > 1 ? "grid-rows-2" : "grid-rows-1"
+        }`}
+      >
+        {videoUrls.map((url, index) => {
+          const videoId = getYoutubeId(url);
+          if (!videoId) return null;
 
-      {/* Overlay to block clicks on the iframe */}
-      <div className="absolute inset-0 z-10 bg-transparent" />
+          return (
+            <div
+              key={`${videoId}-${index}`}
+              className="relative overflow-hidden w-full h-full bg-black"
+            >
+              <div className="absolute inset-0 pointer-events-none scale-[1.3] flex items-center justify-center">
+                <iframe
+                  width="100%"
+                  height="100%"
+                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1`}
+                  title={`Brain Rot ${index + 1}`}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    pointerEvents: "none",
+                    aspectRatio: "9/16",
+                    objectFit: "cover",
+                  }}
+                />
+              </div>
+              {/* Overlay to block clicks on individual iframes */}
+              <div className="absolute inset-0 z-10 bg-transparent" />
+            </div>
+          );
+        })}
+      </div>
 
       {/* Skip Button */}
       <button
@@ -53,7 +70,7 @@ export const VideoPlayer: React.FC = () => {
 
       {/* Debug Info */}
       <div className="absolute top-2 right-2 z-0 text-[10px] text-green-500 font-mono opacity-20">
-        ID: {videoId}
+        IDS: {videoUrls.map((u) => getYoutubeId(u)).join(", ")}
       </div>
     </div>
   );
