@@ -412,7 +412,7 @@ export const Arena: React.FC = () => {
           </div>
 
           {/* Brain Rot Video Section */}
-          <div className="h-[35%] bg-black border-t border-neutral-800 relative group">
+          <div className="h-[45%] bg-black border-t border-neutral-800 relative group">
             <VideoPlayer />
           </div>
         </div>

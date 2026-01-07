@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Volume2, VolumeX } from "lucide-react";
 import { useStore } from "../store/useStore";
 
 // Helper to get YouTube ID from URL
@@ -10,7 +10,13 @@ const getYoutubeId = (url: string) => {
 };
 
 export const VideoPlayer: React.FC = () => {
-  const { videoUrls, randomizeVideo } = useStore();
+  const {
+    videoUrls,
+    videoStartTimes,
+    randomizeVideo,
+    mutedVideos,
+    toggleMute,
+  } = useStore();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -18,7 +24,43 @@ export const VideoPlayer: React.FC = () => {
     setIsClient(true);
   }, []);
 
+  // Effect to sync mute state whenever videos change or mute state is toggled
+  useEffect(() => {
+    if (!isClient) return;
+
+    videoUrls.forEach((_, index) => {
+      const isMuted = mutedVideos[index] ?? true;
+      const iframe = document.getElementById(
+        `youtube-iframe-${index}`
+      ) as HTMLIFrameElement;
+
+      if (iframe && iframe.contentWindow) {
+        const sendMuteCommand = () => {
+          iframe.contentWindow?.postMessage(
+            JSON.stringify({
+              event: "command",
+              func: isMuted ? "mute" : "unMute",
+              args: [],
+            }),
+            "*"
+          );
+        };
+
+        // Try sending immediately
+        sendMuteCommand();
+        // Also send after a short delay to catch videos that are still initializing
+        const timeout = setTimeout(sendMuteCommand, 1000);
+        return () => clearTimeout(timeout);
+      }
+    });
+  }, [videoUrls, mutedVideos, isClient]);
+
   if (!isClient) return <div className="w-full h-full bg-black" />;
+
+  const handleToggleMute = (index: number) => {
+    toggleMute(index);
+    // The useEffect will handle sending the postMessage
+  };
 
   return (
     <div className="w-full h-full relative bg-black group overflow-hidden">
@@ -31,30 +73,39 @@ export const VideoPlayer: React.FC = () => {
           const videoId = getYoutubeId(url);
           if (!videoId) return null;
 
+          const isMuted = mutedVideos[index] ?? true;
+
           return (
             <div
               key={`${videoId}-${index}`}
-              className="relative overflow-hidden w-full h-full bg-black"
+              className="relative overflow-hidden w-full h-full bg-black flex items-center justify-center"
             >
-              <div className="absolute inset-0 pointer-events-none scale-[1.3] flex items-center justify-center">
+              <div className="w-full h-full flex items-center justify-center relative">
                 <iframe
+                  id={`youtube-iframe-${index}`}
                   width="100%"
                   height="100%"
-                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1`}
+                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1&start=${
+                    videoStartTimes[index] || 0
+                  }`}
                   title={`Brain Rot ${index + 1}`}
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    pointerEvents: "none",
-                    aspectRatio: "9/16",
-                    objectFit: "cover",
-                  }}
+                  className="w-full h-full pointer-events-none"
                 />
+
+                {/* Individual Mute Toggle */}
+                <button
+                  onClick={() => handleToggleMute(index)}
+                  className="absolute bottom-2 left-2 z-30 bg-black/60 hover:bg-black/80 text-white p-2 rounded-xl backdrop-blur-md transition-all border border-white/20 shadow-lg cursor-pointer flex items-center justify-center"
+                  title={isMuted ? "Unmute" : "Mute"}
+                >
+                  {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
               </div>
-              {/* Overlay to block clicks on individual iframes */}
-              <div className="absolute inset-0 z-10 bg-transparent" />
+
+              {/* Overlay to block clicks on individual iframes (except our custom buttons) */}
+              <div className="absolute inset-0 z-10 bg-transparent pointer-events-none" />
             </div>
           );
         })}
@@ -63,15 +114,10 @@ export const VideoPlayer: React.FC = () => {
       {/* Skip Button */}
       <button
         onClick={randomizeVideo}
-        className="absolute bottom-4 right-4 z-20 bg-black/60 hover:bg-white/20 text-white p-2 rounded-full backdrop-blur-md transition-all opacity-0 group-hover:opacity-100 border border-white/10"
+        className="absolute bottom-4 right-4 z-20 bg-black/60 hover:bg-white/20 text-white p-2 rounded-full backdrop-blur-md transition-all border border-white/10 cursor-pointer shadow-lg"
       >
         <RefreshCw size={20} />
       </button>
-
-      {/* Debug Info */}
-      <div className="absolute top-2 right-2 z-0 text-[10px] text-green-500 font-mono opacity-20">
-        IDS: {videoUrls.map((u) => getYoutubeId(u)).join(", ")}
-      </div>
     </div>
   );
 };
