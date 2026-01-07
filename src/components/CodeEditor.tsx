@@ -15,11 +15,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 }) => {
   const { isVimMode } = useStore();
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const [isEditorReady, setIsEditorReady] = React.useState(false);
   const vimModeRef = useRef<{ dispose(): void } | null>(null);
   const statusNodeRef = useRef<HTMLDivElement>(null);
 
   const handleEditorDidMount: OnMount = (editor) => {
     editorRef.current = editor;
+    setIsEditorReady(true);
 
     // Configure editor
     editor.updateOptions({
@@ -33,11 +35,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   useEffect(() => {
-    if (!editorRef.current || !statusNodeRef.current) return;
+    if (!editorRef.current || !statusNodeRef.current || !isEditorReady) return;
 
     if (isVimMode) {
-      const vim = initVimMode(editorRef.current, statusNodeRef.current);
-      vimModeRef.current = vim;
+      if (!vimModeRef.current) {
+        const vim = initVimMode(editorRef.current, statusNodeRef.current);
+        vimModeRef.current = vim;
+      }
     } else {
       if (vimModeRef.current) {
         vimModeRef.current.dispose();
@@ -51,7 +55,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         vimModeRef.current = null;
       }
     };
-  }, [isVimMode]);
+  }, [isVimMode, isEditorReady]);
 
   return (
     <div className="flex flex-col h-full relative group">
