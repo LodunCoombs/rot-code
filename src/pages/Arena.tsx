@@ -8,6 +8,8 @@ import {
   Info,
   LayoutList,
   Trophy,
+  Plus,
+  Minus,
 } from "lucide-react";
 import { useStore } from "../store/useStore";
 import { CodeEditor } from "../components/CodeEditor";
@@ -27,6 +29,8 @@ export const Arena: React.FC = () => {
     setCurrentProblem,
     userSolutions,
     setUserSolution,
+    fontSize,
+    setFontSize,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -87,6 +91,15 @@ export const Arena: React.FC = () => {
           lightText: "text-red-400",
           dimBg: "bg-red-500/20",
         };
+      case "Gigachad Aura":
+        return {
+          bg: "bg-fuchsia-500",
+          text: "text-fuchsia-500",
+          border: "border-fuchsia-500/20",
+          lightBg: "bg-fuchsia-500/10",
+          lightText: "text-fuchsia-400",
+          dimBg: "bg-fuchsia-500/20",
+        };
       default:
         return {
           bg: "bg-neutral-500",
@@ -118,6 +131,17 @@ export const Arena: React.FC = () => {
     };
 
     try {
+      const difficultyAuraMap = {
+        "Low Aura": 1000,
+        "Mid Aura": 2000,
+        "High Aura": 3000,
+        "Gigachad Aura": 5000,
+      };
+      const rewardAmount =
+        difficultyAuraMap[
+          currentProblem.difficulty as keyof typeof difficultyAuraMap
+        ] || 1000;
+
       const funcNameMatch =
         currentProblem.defaultCode.match(/function\s+(\w+)/);
       const funcName = funcNameMatch ? funcNameMatch[1] : "";
@@ -146,9 +170,9 @@ export const Arena: React.FC = () => {
       }
 
       if (allPassed) {
-        const firstTime = markProblemComplete(currentProblem.id);
+        const firstTime = markProblemComplete(currentProblem.id, rewardAmount);
         const successMessage = firstTime
-          ? "ACCEPTED! +1000 AURA"
+          ? `ACCEPTED! +${rewardAmount.toLocaleString()} AURA`
           : "ACCEPTED! (Aura already claimed)";
 
         setResult({
@@ -297,7 +321,9 @@ export const Arena: React.FC = () => {
                         ? "bg-green-500/20 text-green-500"
                         : currentProblem.difficulty === "Mid Aura"
                         ? "bg-yellow-500/20 text-yellow-500"
-                        : "bg-red-500/20 text-red-500"
+                        : currentProblem.difficulty === "High Aura"
+                        ? "bg-red-500/20 text-red-500"
+                        : "bg-fuchsia-500/20 text-fuchsia-500 shadow-[0_0_10px_rgba(217,70,239,0.3)]"
                     }`}
                   >
                     {currentProblem.difficulty}
@@ -449,13 +475,33 @@ export const Arena: React.FC = () => {
             </div>
 
             <div className="p-6 bg-neutral-900 border-t border-neutral-800 flex justify-between items-center">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-2 bg-neutral-800/50 p-1 rounded-lg border border-neutral-700/50">
+                  <button
+                    onClick={() => setFontSize(Math.max(8, fontSize - 1))}
+                    className="p-1.5 hover:bg-neutral-800 rounded-md text-neutral-400 transition-colors"
+                    title="Decrease Font Size"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="text-[10px] font-bold font-mono text-neutral-500 min-w-[20px] text-center uppercase tracking-tighter">
+                    {fontSize}px
+                  </span>
+                  <button
+                    onClick={() => setFontSize(Math.min(72, fontSize + 1))}
+                    className="p-1.5 hover:bg-neutral-800 rounded-md text-neutral-400 transition-colors"
+                    title="Increase Font Size"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+
                 <button
                   onClick={toggleVimMode}
-                  className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all uppercase tracking-wider ${
+                  className={`text-[10px] font-bold px-3 py-2 rounded-lg border transition-all uppercase tracking-wider ${
                     isVimMode
                       ? "bg-blue-500/20 border-blue-500 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]"
-                      : "bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300"
+                      : "bg-neutral-800/50 border-neutral-700/50 text-neutral-500 hover:text-neutral-300"
                   }`}
                 >
                   VIM MODE: {isVimMode ? "ON" : "OFF"}

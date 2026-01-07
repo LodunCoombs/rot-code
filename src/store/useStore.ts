@@ -9,12 +9,14 @@ interface AppState {
 
   increaseAura: (amount: number) => void;
   decreaseAura: (amount: number) => void;
-  markProblemComplete: (id: string) => boolean; // Returns true if it's the first time
+  markProblemComplete: (id: string, amount: number) => boolean; // Returns true if it's the first time
   setCurrentProblem: (id: string) => void;
   setUserSolution: (id: string, code: string) => void;
 
   isVimMode: boolean;
   toggleVimMode: () => void;
+  fontSize: number;
+  setFontSize: (size: number) => void;
 
   videoUrl: string;
   setVideoUrl: (url: string) => void;
@@ -46,11 +48,11 @@ export const useStore = create<AppState>()(
       decreaseAura: (amount) =>
         set((state) => ({ aura: Math.max(0, state.aura - amount) })),
 
-      markProblemComplete: (id) => {
+      markProblemComplete: (id, amount) => {
         const { completedProblemIds, increaseAura } = get();
         if (!completedProblemIds.includes(id)) {
           set({ completedProblemIds: [...completedProblemIds, id] });
-          increaseAura(1000);
+          increaseAura(amount);
           return true;
         }
         return false;
@@ -65,6 +67,8 @@ export const useStore = create<AppState>()(
 
       isVimMode: false,
       toggleVimMode: () => set((state) => ({ isVimMode: !state.isVimMode })),
+      fontSize: 16,
+      setFontSize: (size) => set({ fontSize: size }),
 
       videoUrl: BRAIN_ROT_VIDEOS[0],
       setVideoUrl: (url) => set({ videoUrl: url }),
@@ -88,6 +92,7 @@ export const useStore = create<AppState>()(
         currentProblemId: state.currentProblemId,
         isVimMode: state.isVimMode,
         userSolutions: state.userSolutions,
+        fontSize: state.fontSize,
       }),
     }
   )

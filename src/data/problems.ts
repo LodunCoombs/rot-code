@@ -1,7 +1,7 @@
 export interface Problem {
   id: string;
   title: string;
-  difficulty: "Low Aura" | "Mid Aura" | "High Aura";
+  difficulty: "Low Aura" | "Mid Aura" | "High Aura" | "Gigachad Aura";
   description: string;
   defaultCode: string;
   examples: { input: string; output: string }[];
@@ -110,6 +110,61 @@ export const PROBLEMS: Problem[] = [
           "FizzBuzz",
         ],
       },
+    ],
+  },
+  {
+    id: "trapping-rain-water",
+    title: "Trapping Rain Water",
+    difficulty: "High Aura",
+    description:
+      "Given n non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining.",
+    defaultCode: `function trap(height) {
+  // Write your code here
+  return 0;
+}`,
+    examples: [
+      { input: "height = [0,1,0,2,1,0,1,3,2,1,2,1]", output: "6" },
+      { input: "height = [4,2,0,3,2,5]", output: "9" },
+    ],
+    testCases: [
+      { input: [[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]], output: 6 },
+      { input: [[4, 2, 0, 3, 2, 5]], output: 9 },
+      { input: [[1, 1, 1]], output: 0 },
+      { input: [[3, 0, 2, 0, 4]], output: 7 },
+    ],
+  },
+  {
+    id: "median-two-sorted-arrays",
+    title: "Median of Two Sorted Arrays",
+    difficulty: "Gigachad Aura",
+    description:
+      "Given two sorted arrays nums1 and nums2 of size m and n respectively, return the median of the two sorted arrays.\n\nThe overall run time complexity should be O(log (m+n)).",
+    defaultCode: `function findMedianSortedArrays(nums1, nums2) {
+  // Write your code here
+  return 0.0;
+}`,
+    examples: [
+      { input: "nums1 = [1,3], nums2 = [2]", output: "2.0" },
+      { input: "nums1 = [1,2], nums2 = [3,4]", output: "2.5" },
+    ],
+    testCases: [
+      { input: [[1, 3], [2]], output: 2.0 },
+      {
+        input: [
+          [1, 2],
+          [3, 4],
+        ],
+        output: 2.5,
+      },
+      {
+        input: [
+          [0, 0],
+          [0, 0],
+        ],
+        output: 0.0,
+      },
+      { input: [[], [1]], output: 1.0 },
+      { input: [[2], []], output: 2.0 },
     ],
   },
 ];

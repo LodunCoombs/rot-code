@@ -13,7 +13,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   initialCode = "// Write your code here...",
   onChange,
 }) => {
-  const { isVimMode } = useStore();
+  const { isVimMode, fontSize } = useStore();
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const [isEditorReady, setIsEditorReady] = React.useState(false);
   const vimModeRef = useRef<{ dispose(): void } | null>(null);
@@ -26,13 +26,19 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     // Configure editor
     editor.updateOptions({
       fontFamily: "'Fira Code', 'Consolas', monospace",
-      fontSize: 14,
+      fontSize: fontSize,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       automaticLayout: true,
       theme: "vs-dark",
     });
   };
+
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.updateOptions({ fontSize });
+    }
+  }, [fontSize]);
 
   useEffect(() => {
     if (!editorRef.current || !statusNodeRef.current || !isEditorReady) return;
