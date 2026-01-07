@@ -50,6 +50,47 @@ export const Arena: React.FC = () => {
     setLogs([]);
   }, [currentProblem]);
 
+  const getDifficultyColor = (difficulty: string) => {
+    switch (difficulty) {
+      case "Low Aura":
+        return {
+          bg: "bg-green-500",
+          text: "text-green-500",
+          border: "border-green-500/20",
+          lightBg: "bg-green-500/10",
+          lightText: "text-green-400",
+          dimBg: "bg-green-500/20",
+        };
+      case "Mid Aura":
+        return {
+          bg: "bg-yellow-500",
+          text: "text-yellow-500",
+          border: "border-yellow-500/20",
+          lightBg: "bg-yellow-500/10",
+          lightText: "text-yellow-400",
+          dimBg: "bg-yellow-500/20",
+        };
+      case "High Aura":
+        return {
+          bg: "bg-red-500",
+          text: "text-red-500",
+          border: "border-red-500/20",
+          lightBg: "bg-red-500/10",
+          lightText: "text-red-400",
+          dimBg: "bg-red-500/20",
+        };
+      default:
+        return {
+          bg: "bg-neutral-500",
+          text: "text-neutral-500",
+          border: "border-neutral-500/20",
+          lightBg: "bg-neutral-500/10",
+          lightText: "text-neutral-400",
+          dimBg: "bg-neutral-500/20",
+        };
+    }
+  };
+
   const handleRunCode = () => {
     randomizeVideo();
     setLogs([]);
@@ -128,7 +169,11 @@ export const Arena: React.FC = () => {
           isSidebarOpen ? "w-72" : "w-16"
         }`}
       >
-        <div className="h-16 flex items-center px-4 justify-between border-b border-neutral-800">
+        <div
+          className={`h-16 flex items-center border-b border-neutral-800 ${
+            isSidebarOpen ? "px-4 justify-between" : "justify-center"
+          }`}
+        >
           {isSidebarOpen && (
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-green-500 rounded flex items-center justify-center font-bold text-black shadow-[0_0_15px_rgba(34,197,94,0.3)]">
@@ -157,23 +202,26 @@ export const Arena: React.FC = () => {
             {PROBLEMS.map((p) => {
               const isCompleted = completedProblemIds.includes(p.id);
               const isActive = currentProblem.id === p.id;
+              const colors = getDifficultyColor(p.difficulty);
 
               return (
                 <button
                   key={p.id}
                   onClick={() => setCurrentProblem(p.id)}
-                  className={`group flex items-center gap-3 p-3 rounded-xl transition-all ${
+                  className={`group flex items-center p-3 rounded-xl transition-all ${
+                    isSidebarOpen ? "gap-3" : "justify-center"
+                  } ${
                     isActive
-                      ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                      ? `${colors.lightBg} ${colors.lightText} border ${colors.border}`
                       : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
                   }`}
                 >
                   <div
                     className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-colors ${
                       isCompleted
-                        ? "bg-green-500/20 text-green-500"
+                        ? `${colors.dimBg} ${colors.text}`
                         : isActive
-                        ? "bg-green-500 text-black"
+                        ? `${colors.bg} text-black`
                         : "bg-neutral-800 text-neutral-500"
                     }`}
                   >
