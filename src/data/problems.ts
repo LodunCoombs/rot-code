@@ -11,7 +11,7 @@ export interface Problem {
 export const PROBLEMS: Problem[] = [
   {
     id: "two-sum-awesome",
-    title: "Two Sum (But Awesome)",
+    title: "Two Sum",
     difficulty: "Low Aura",
     description:
       "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.",
@@ -31,10 +31,10 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "palindrome-number",
-    title: "Palindrome Number Check",
+    title: "Palindrome Number",
     difficulty: "Low Aura",
     description:
-      "Is your code a mirror? Given an integer x, return true if x is a palindrome, and false otherwise.",
+      "Given an integer x, return true if x is a palindrome, and false otherwise.",
     defaultCode: `function isPalindrome(x) {
   // Write your code here
   return false;
@@ -52,10 +52,10 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "valid-parentheses",
-    title: "Valid Vibes Only",
+    title: "Valid Parentheses",
     difficulty: "Mid Aura",
     description:
-      "Matching vibes: Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the correct order.",
+      "Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the correct order.",
     defaultCode: `function isValid(s) {
   // Write your code here
   return false;
@@ -75,7 +75,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "fizz-buzz-rot",
-    title: "FizzBuzz Hyper-Rot",
+    title: "Fizz Buzz",
     difficulty: "Low Aura",
     description:
       "The classic, but we need more dopamine. Given an integer n, return a string array answer (1-indexed) where:\n- answer[i] == 'FizzBuzz' if i is divisible by 3 and 5.\n- answer[i] == 'Fizz' if i is divisible by 3.\n- answer[i] == 'Buzz' if i is divisible by 5.\n- answer[i] == i (as a string) if none of the above are true.",

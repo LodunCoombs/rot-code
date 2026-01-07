@@ -25,6 +25,8 @@ export const Arena: React.FC = () => {
     markProblemComplete,
     completedProblemIds,
     setCurrentProblem,
+    userSolutions,
+    setUserSolution,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -32,23 +34,29 @@ export const Arena: React.FC = () => {
     [currentProblemId]
   );
 
-  const [code, setCode] = useState(currentProblem.defaultCode);
+  const [code, setCode] = useState(
+    userSolutions[currentProblem.id] || currentProblem.defaultCode
+  );
   const [result, setResult] = useState<{
     success: boolean;
     message: string;
   } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<"description" | "console">(
-    "description"
-  );
+  const [activeTab, setActiveTab] = useState<"results" | "console">("results");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Reset code when problem changes
   useEffect(() => {
-    setCode(currentProblem.defaultCode);
+    setCode(userSolutions[currentProblem.id] || currentProblem.defaultCode);
     setResult(null);
+    setTestResult(null);
     setLogs([]);
-  }, [currentProblem]);
+    setActiveTab("results");
+  }, [currentProblem, userSolutions]);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -139,19 +147,31 @@ export const Arena: React.FC = () => {
 
       if (allPassed) {
         const firstTime = markProblemComplete(currentProblem.id);
+        const successMessage = firstTime
+          ? "ACCEPTED! +1000 AURA"
+          : "ACCEPTED! (Aura already claimed)";
+
         setResult({
           success: true,
-          message: firstTime
-            ? "ACCEPTED! +1000 AURA"
-            : "ACCEPTED! (Aura already claimed)",
+          message: successMessage,
+        });
+        setTestResult({
+          success: true,
+          message: successMessage,
         });
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
       decreaseAura(100);
+      const failureMessage = `Error: ${errorMessage}. -100 AURA`;
+
       setResult({
         success: false,
-        message: `Error: ${errorMessage}. -100 AURA`,
+        message: failureMessage,
+      });
+      setTestResult({
+        success: false,
+        message: failureMessage,
       });
     } finally {
       console.log = originalLog;
@@ -342,7 +362,11 @@ export const Arena: React.FC = () => {
           <div className="flex-1 min-h-0 relative">
             <CodeEditor
               initialCode={code}
-              onChange={(val) => setCode(val || "")}
+              onChange={(val) => {
+                const newCode = val || "";
+                setCode(newCode);
+                setUserSolution(currentProblem.id, newCode);
+              }}
             />
           </div>
 
@@ -350,9 +374,9 @@ export const Arena: React.FC = () => {
           <div className="h-1/3 border-t border-neutral-800 flex flex-col bg-neutral-900/50">
             <div className="flex border-b border-neutral-800 px-4">
               <button
-                onClick={() => setActiveTab("description")}
+                onClick={() => setActiveTab("results")}
                 className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 ${
-                  activeTab === "description"
+                  activeTab === "results"
                     ? "border-green-500 text-green-500"
                     : "border-transparent text-neutral-500 hover:text-neutral-300"
                 }`}
@@ -373,26 +397,31 @@ export const Arena: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 font-mono text-sm">
-              {activeTab === "description" ? (
+              {activeTab === "results" ? (
                 <div className="space-y-4">
-                  {!result && (
+                  {!testResult && (
                     <div className="text-neutral-600 flex items-center gap-2">
                       <Play size={14} />
                       Waiting for brain execution...
                     </div>
                   )}
-                  {result && (
+                  {testResult && (
                     <div
                       className={`p-4 rounded-xl border ${
-                        result.success
+                        testResult.success
                           ? "bg-green-500/10 border-green-500/20 text-green-400"
                           : "bg-red-500/10 border-red-500/20 text-red-400"
                       }`}
                     >
-                      <div className="font-black mb-1">
-                        {result.success ? "SUCCESS" : "ERROR"}
+                      <div className="font-black mb-1 flex items-center gap-2">
+                        {testResult.success ? (
+                          <CheckCircle size={16} />
+                        ) : (
+                          <XCircle size={16} />
+                        )}
+                        {testResult.success ? "SUCCESS" : "ERROR"}
                       </div>
-                      {result.message}
+                      {testResult.message}
                     </div>
                   )}
                 </div>

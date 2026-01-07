@@ -5,11 +5,13 @@ interface AppState {
   aura: number;
   completedProblemIds: string[];
   currentProblemId: string | null;
+  userSolutions: Record<string, string>;
 
   increaseAura: (amount: number) => void;
   decreaseAura: (amount: number) => void;
   markProblemComplete: (id: string) => boolean; // Returns true if it's the first time
   setCurrentProblem: (id: string) => void;
+  setUserSolution: (id: string, code: string) => void;
 
   isVimMode: boolean;
   toggleVimMode: () => void;
@@ -38,6 +40,7 @@ export const useStore = create<AppState>()(
       aura: 0,
       completedProblemIds: [],
       currentProblemId: "two-sum-awesome",
+      userSolutions: {},
 
       increaseAura: (amount) => set((state) => ({ aura: state.aura + amount })),
       decreaseAura: (amount) =>
@@ -54,6 +57,11 @@ export const useStore = create<AppState>()(
       },
 
       setCurrentProblem: (id) => set({ currentProblemId: id }),
+
+      setUserSolution: (id, code) =>
+        set((state) => ({
+          userSolutions: { ...state.userSolutions, [id]: code },
+        })),
 
       isVimMode: false,
       toggleVimMode: () => set((state) => ({ isVimMode: !state.isVimMode })),
@@ -79,6 +87,7 @@ export const useStore = create<AppState>()(
         completedProblemIds: state.completedProblemIds,
         currentProblemId: state.currentProblemId,
         isVimMode: state.isVimMode,
+        userSolutions: state.userSolutions,
       }),
     }
   )

@@ -57,12 +57,20 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     };
   }, [isVimMode, isEditorReady]);
 
+  useEffect(() => {
+    if (editorRef.current && initialCode !== undefined) {
+      if (editorRef.current.getValue() !== initialCode) {
+        editorRef.current.setValue(initialCode);
+      }
+    }
+  }, [initialCode]);
+
   return (
     <div className="flex flex-col h-full relative group">
       <Editor
         height="100%"
         defaultLanguage="typescript"
-        defaultValue={initialCode}
+        value={initialCode}
         onMount={handleEditorDidMount}
         onChange={onChange}
         theme="vs-dark"
