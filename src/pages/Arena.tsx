@@ -1,5 +1,14 @@
-import React, { useState } from "react";
-import { Zap, Play, CheckCircle, XCircle } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  Zap,
+  Play,
+  CheckCircle,
+  XCircle,
+  Terminal,
+  Info,
+  LayoutList,
+  Trophy,
+} from "lucide-react";
 import { useStore } from "../store/useStore";
 import { CodeEditor } from "../components/CodeEditor";
 import { VideoPlayer } from "../components/VideoPlayer";
@@ -8,180 +17,382 @@ import { PROBLEMS } from "../data/problems";
 export const Arena: React.FC = () => {
   const {
     aura,
-    increaseAura,
     decreaseAura,
     isVimMode,
     toggleVimMode,
     randomizeVideo,
+    currentProblemId,
+    markProblemComplete,
+    completedProblemIds,
+    setCurrentProblem,
   } = useStore();
-  const [currentProblem] = useState(PROBLEMS[0]);
+
+  const currentProblem = useMemo(
+    () => PROBLEMS.find((p) => p.id === currentProblemId) || PROBLEMS[0],
+    [currentProblemId]
+  );
+
   const [code, setCode] = useState(currentProblem.defaultCode);
   const [result, setResult] = useState<{
     success: boolean;
     message: string;
   } | null>(null);
+  const [logs, setLogs] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<"description" | "console">(
+    "description"
+  );
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Reset code when problem changes
+  useEffect(() => {
+    setCode(currentProblem.defaultCode);
+    setResult(null);
+    setLogs([]);
+  }, [currentProblem]);
 
   const handleRunCode = () => {
-    // Every submission triggers a video change for maximum brain rot
     randomizeVideo();
+    setLogs([]);
+    setActiveTab("console");
+
+    const interceptedLogs: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args) => {
+      interceptedLogs.push(
+        args
+          .map((a) => {
+            if (typeof a === "object") return JSON.stringify(a);
+            return String(a);
+          })
+          .join(" ")
+      );
+    };
 
     try {
-      // 1. Prepare the function
-      // We wrap the user code to extract the function
-      // This is a naive implementation for the hackathon/MVP vibe
+      const funcNameMatch =
+        currentProblem.defaultCode.match(/function\s+(\w+)/);
+      const funcName = funcNameMatch ? funcNameMatch[1] : "";
 
       const userFunc = new Function(`
         ${code}
-        return twoSum;
+        return ${funcName};
       `)();
 
-      // 2. Run test cases
       let allPassed = true;
       for (const testCase of currentProblem.testCases) {
-        const [nums, target] = testCase.input;
-        const expected = JSON.stringify(
-          [...testCase.output].sort((a: number, b: number) => a - b)
-        );
+        const input = testCase.input;
+        const expected = JSON.stringify(testCase.output);
 
-        const result = userFunc(nums, target);
-        const actual = JSON.stringify(
-          Array.isArray(result)
-            ? [...result].sort((a: number, b: number) => a - b)
-            : []
-        );
+        const result = userFunc(...input);
+        const actual = JSON.stringify(result);
 
         if (actual !== expected) {
           allPassed = false;
           throw new Error(
-            `Failed: Input [${nums}, ${target}] -> Expected ${expected}, got ${actual}`
+            `Failed: Input ${JSON.stringify(
+              input
+            )} -> Expected ${expected}, got ${actual}`
           );
         }
       }
 
       if (allPassed) {
-        increaseAura(1000);
-        setResult({ success: true, message: "ACCEPTED! +1000 AURA" });
+        const firstTime = markProblemComplete(currentProblem.id);
+        setResult({
+          success: true,
+          message: firstTime
+            ? "ACCEPTED! +1000 AURA"
+            : "ACCEPTED! (Aura already claimed)",
+        });
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
-      decreaseAura(500);
+      decreaseAura(100);
       setResult({
         success: false,
-        message: `Runtime Error: ${errorMessage}. -500 AURA`,
+        message: `Error: ${errorMessage}. -100 AURA`,
       });
+    } finally {
+      console.log = originalLog;
+      setLogs(interceptedLogs);
     }
 
-    // Clear result after 3 seconds
-    setTimeout(() => setResult(null), 3000);
+    setTimeout(() => setResult(null), 4000);
   };
 
   return (
     <div className="h-screen w-screen bg-neutral-900 text-white flex overflow-hidden font-sans">
-      {/* Result Overlay */}
-      {result && (
-        <div className="absolute top-10 left-1/2 transform -translate-x-1/2 z-50 animate-bounce">
-          <div
-            className={`px-6 py-3 rounded-full font-bold text-xl flex items-center gap-2 shadow-[0_0_20px_rgba(0,0,0,0.5)] ${
-              result.success
-                ? "bg-green-500 text-black"
-                : "bg-red-600 text-white"
-            }`}
-          >
-            {result.success ? <CheckCircle /> : <XCircle />}
-            {result.message}
-          </div>
-        </div>
-      )}
-
-      {/* Left Panel: Problem & Brain Rot */}
-      <div className="w-1/2 flex flex-col border-r border-neutral-800 relative">
-        <div className="flex-1 bg-neutral-900 p-6 overflow-y-auto scrollbar-thin">
-          <div className="flex justify-between items-start mb-4">
-            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-600">
-              {currentProblem.title}
-            </h2>
-            <div className="flex items-center gap-1 text-yellow-400 font-mono bg-yellow-400/10 px-3 py-1 rounded-full border border-yellow-400/20">
-              <Zap size={16} className="fill-yellow-400" />
-              <span>{aura.toLocaleString()} Aura</span>
-            </div>
-          </div>
-
-          <div className="prose prose-invert max-w-none mb-8">
-            <p className="text-lg text-neutral-300">
-              {currentProblem.description}
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            {currentProblem.examples.map((ex, i) => (
-              <div
-                key={i}
-                className="bg-neutral-800/50 p-4 rounded-lg border border-neutral-800"
-              >
-                <div className="text-sm font-mono text-neutral-400 mb-1">
-                  Example {i + 1}
-                </div>
-                <div className="font-mono text-sm">
-                  <div className="mb-1">
-                    <span className="text-blue-400">Input:</span> {ex.input}
-                  </div>
-                  <div>
-                    <span className="text-green-400">Output:</span> {ex.output}
-                  </div>
-                </div>
+      {/* Sidebar */}
+      <div
+        className={`bg-black border-r border-neutral-800 flex flex-col transition-all duration-300 ease-in-out ${
+          isSidebarOpen ? "w-72" : "w-16"
+        }`}
+      >
+        <div className="h-16 flex items-center px-4 justify-between border-b border-neutral-800">
+          {isSidebarOpen && (
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-green-500 rounded flex items-center justify-center font-bold text-black shadow-[0_0_15px_rgba(34,197,94,0.3)]">
+                RC
               </div>
-            ))}
-          </div>
+              <span className="font-black tracking-tighter text-xl">
+                ROTCODE
+              </span>
+            </div>
+          )}
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="p-2 hover:bg-neutral-800 rounded-lg text-neutral-400 transition-colors"
+          >
+            <LayoutList size={20} />
+          </button>
         </div>
 
-        {/* Brain Rot Player Container */}
-        <div className="h-[35%] bg-black relative border-t-4 border-neutral-800">
-          <div className="absolute top-2 left-2 z-10 bg-black/50 px-2 py-1 rounded text-xs text-white/50 font-mono pointer-events-none">
-            Dopamine Injection System v1.0
+        <div className="flex-1 overflow-y-auto py-4">
+          {isSidebarOpen && (
+            <div className="px-4 mb-4 text-xs font-bold text-neutral-500 uppercase tracking-widest">
+              Problems ({completedProblemIds.length}/{PROBLEMS.length})
+            </div>
+          )}
+          <div className="flex flex-col gap-1 px-2">
+            {PROBLEMS.map((p) => {
+              const isCompleted = completedProblemIds.includes(p.id);
+              const isActive = currentProblem.id === p.id;
+
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => setCurrentProblem(p.id)}
+                  className={`group flex items-center gap-3 p-3 rounded-xl transition-all ${
+                    isActive
+                      ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                      : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
+                  }`}
+                >
+                  <div
+                    className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-colors ${
+                      isCompleted
+                        ? "bg-green-500/20 text-green-500"
+                        : isActive
+                        ? "bg-green-500 text-black"
+                        : "bg-neutral-800 text-neutral-500"
+                    }`}
+                  >
+                    {isCompleted ? <Trophy size={16} /> : p.title.charAt(0)}
+                  </div>
+                  {isSidebarOpen && (
+                    <div className="flex-1 text-left">
+                      <div className="text-sm font-bold truncate">
+                        {p.title}
+                      </div>
+                      <div className="text-[10px] opacity-50 font-mono">
+                        {p.difficulty}
+                      </div>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          <VideoPlayer />
         </div>
       </div>
 
-      {/* Right Panel: Code Editor */}
-      <div className="w-1/2 flex flex-col bg-[#1e1e1e]">
-        <div className="h-14 bg-[#1e1e1e] border-b border-[#333] flex items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-red-500" />
-            <div className="w-3 h-3 rounded-full bg-yellow-500" />
-            <div className="w-3 h-3 rounded-full bg-green-500" />
-            <span className="ml-2 font-mono text-sm text-neutral-400">
-              solution.js
-            </span>
+      {/* Main Content */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left Panel: Problem & Brain Rot */}
+        <div className="w-1/2 flex flex-col border-r border-neutral-800 relative">
+          {/* Result Overlay */}
+          {result && (
+            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none">
+              <div
+                className={`px-6 py-3 rounded-full font-bold text-lg flex items-center gap-2 shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 ${
+                  result.success
+                    ? "bg-green-500 text-black shadow-[0_0_30px_rgba(34,197,94,0.4)]"
+                    : "bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]"
+                }`}
+              >
+                {result.success ? <CheckCircle /> : <XCircle />}
+                {result.message}
+              </div>
+            </div>
+          )}
+
+          <div className="flex-1 bg-neutral-900 p-8 overflow-y-auto scrollbar-thin">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h2 className="text-4xl font-black tracking-tight text-white mb-2">
+                  {currentProblem.title}
+                </h2>
+                <div className="flex gap-2">
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
+                      currentProblem.difficulty === "Low Aura"
+                        ? "bg-green-500/20 text-green-500"
+                        : currentProblem.difficulty === "Mid Aura"
+                        ? "bg-yellow-500/20 text-yellow-500"
+                        : "bg-red-500/20 text-red-500"
+                    }`}
+                  >
+                    {currentProblem.difficulty}
+                  </span>
+                  {completedProblemIds.includes(currentProblem.id) && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 uppercase tracking-wider">
+                      Completed
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-1 text-yellow-400 font-mono bg-yellow-400/10 px-4 py-2 rounded-2xl border border-yellow-400/20 shadow-[0_0_20px_rgba(250,204,21,0.1)]">
+                <Zap size={20} className="fill-yellow-400" />
+                <span className="text-xl font-bold">
+                  {aura.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div className="prose prose-invert max-w-none mb-12">
+              <p className="text-xl text-neutral-400 leading-relaxed whitespace-pre-wrap font-medium">
+                {currentProblem.description}
+              </p>
+
+              <h3 className="text-xl font-black mt-12 mb-6 flex items-center gap-2 uppercase tracking-tighter text-neutral-500">
+                <Info size={20} />
+                Test Examples
+              </h3>
+              <div className="grid gap-4">
+                {currentProblem.examples.map((ex, i) => (
+                  <div
+                    key={i}
+                    className="bg-black/40 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-colors"
+                  >
+                    <div className="text-xs font-bold text-neutral-600 uppercase tracking-widest mb-4">
+                      Case #{i + 1}
+                    </div>
+                    <div className="grid gap-3 font-mono text-sm">
+                      <div className="flex gap-4">
+                        <span className="text-neutral-500 w-16">INPUT</span>
+                        <code className="text-green-400">{ex.input}</code>
+                      </div>
+                      <div className="flex gap-4">
+                        <span className="text-neutral-500 w-16">OUTPUT</span>
+                        <code className="text-blue-400">{ex.output}</code>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="flex gap-3">
-            <button
-              onClick={toggleVimMode}
-              className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${
-                isVimMode
-                  ? "bg-blue-600 text-white shadow-[0_0_10px_rgba(37,99,235,0.5)]"
-                  : "bg-neutral-700 text-neutral-400 hover:bg-neutral-600"
-              }`}
-            >
-              VIM: {isVimMode ? "ON" : "OFF"}
-            </button>
-
-            <button
-              onClick={handleRunCode}
-              className="px-6 py-1.5 bg-green-600 hover:bg-green-500 text-black font-black text-sm rounded flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(22,163,74,0.4)] hover:shadow-[0_0_20px_rgba(22,163,74,0.6)] active:scale-95"
-            >
-              <Play size={16} className="fill-black" />
-              RUN
-            </button>
+          {/* Brain Rot Video Section */}
+          <div className="h-[35%] bg-black border-t border-neutral-800 relative group">
+            <VideoPlayer />
           </div>
         </div>
 
-        <div className="flex-1 relative">
-          <CodeEditor
-            initialCode={code}
-            onChange={(value) => setCode(value || "")}
-          />
+        {/* Right Panel: Editor & Output */}
+        <div className="w-1/2 flex flex-col bg-neutral-950">
+          <div className="flex-1 min-h-0 relative">
+            <CodeEditor
+              initialCode={code}
+              onChange={(val) => setCode(val || "")}
+            />
+          </div>
+
+          {/* Tabbed Output Section */}
+          <div className="h-1/3 border-t border-neutral-800 flex flex-col bg-neutral-900/50">
+            <div className="flex border-b border-neutral-800 px-4">
+              <button
+                onClick={() => setActiveTab("description")}
+                className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 ${
+                  activeTab === "description"
+                    ? "border-green-500 text-green-500"
+                    : "border-transparent text-neutral-500 hover:text-neutral-300"
+                }`}
+              >
+                Results
+              </button>
+              <button
+                onClick={() => setActiveTab("console")}
+                className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2 ${
+                  activeTab === "console"
+                    ? "border-green-500 text-green-500"
+                    : "border-transparent text-neutral-500 hover:text-neutral-300"
+                }`}
+              >
+                <Terminal size={14} />
+                Console
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 font-mono text-sm">
+              {activeTab === "description" ? (
+                <div className="space-y-4">
+                  {!result && (
+                    <div className="text-neutral-600 flex items-center gap-2">
+                      <Play size={14} />
+                      Waiting for brain execution...
+                    </div>
+                  )}
+                  {result && (
+                    <div
+                      className={`p-4 rounded-xl border ${
+                        result.success
+                          ? "bg-green-500/10 border-green-500/20 text-green-400"
+                          : "bg-red-500/10 border-red-500/20 text-red-400"
+                      }`}
+                    >
+                      <div className="font-black mb-1">
+                        {result.success ? "SUCCESS" : "ERROR"}
+                      </div>
+                      {result.message}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {logs.length > 0 ? (
+                    logs.map((log, i) => (
+                      <div
+                        key={i}
+                        className="flex gap-4 text-neutral-300 group"
+                      >
+                        <span className="text-neutral-700 select-none">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span className="flex-1">{log}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-neutral-600 italic">
+                      No logs emitted. Use console.log() to debug your aura.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 bg-neutral-900 border-t border-neutral-800 flex justify-between items-center">
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={toggleVimMode}
+                  className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all uppercase tracking-wider ${
+                    isVimMode
+                      ? "bg-blue-500/20 border-blue-500 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]"
+                      : "bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300"
+                  }`}
+                >
+                  VIM MODE: {isVimMode ? "ON" : "OFF"}
+                </button>
+              </div>
+              <button
+                onClick={handleRunCode}
+                className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-black uppercase tracking-tighter flex items-center gap-3 transition-all active:scale-95 shadow-[0_0_30px_rgba(22,163,74,0.3)] hover:shadow-[0_0_40px_rgba(22,163,74,0.5)]"
+              >
+                <Play size={20} fill="currentColor" />
+                Run Code
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

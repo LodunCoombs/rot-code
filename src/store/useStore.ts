@@ -3,8 +3,13 @@ import { persist } from "zustand/middleware";
 
 interface AppState {
   aura: number;
+  completedProblemIds: string[];
+  currentProblemId: string | null;
+
   increaseAura: (amount: number) => void;
   decreaseAura: (amount: number) => void;
+  markProblemComplete: (id: string) => boolean; // Returns true if it's the first time
+  setCurrentProblem: (id: string) => void;
 
   isVimMode: boolean;
   toggleVimMode: () => void;
@@ -31,8 +36,24 @@ export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       aura: 0,
+      completedProblemIds: [],
+      currentProblemId: "two-sum-awesome",
+
       increaseAura: (amount) => set((state) => ({ aura: state.aura + amount })),
-      decreaseAura: (amount) => set((state) => ({ aura: state.aura - amount })),
+      decreaseAura: (amount) =>
+        set((state) => ({ aura: Math.max(0, state.aura - amount) })),
+
+      markProblemComplete: (id) => {
+        const { completedProblemIds, increaseAura } = get();
+        if (!completedProblemIds.includes(id)) {
+          set({ completedProblemIds: [...completedProblemIds, id] });
+          increaseAura(1000);
+          return true;
+        }
+        return false;
+      },
+
+      setCurrentProblem: (id) => set({ currentProblemId: id }),
 
       isVimMode: false,
       toggleVimMode: () => set((state) => ({ isVimMode: !state.isVimMode })),
