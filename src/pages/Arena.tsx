@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Zap,
   Play,
@@ -10,10 +10,14 @@ import {
   Trophy,
   Plus,
   Minus,
+  ShoppingCart,
+  RotateCcw,
+  AlertTriangle,
 } from "lucide-react";
 import { useStore } from "../store/useStore";
 import { CodeEditor } from "../components/CodeEditor";
 import { VideoPlayer } from "../components/VideoPlayer";
+import { Shop } from "../components/Shop";
 import { PROBLEMS } from "../data/problems";
 
 export const Arena: React.FC = () => {
@@ -31,8 +35,6 @@ export const Arena: React.FC = () => {
     setUserSolution,
     fontSize,
     setFontSize,
-    videoCount,
-    setVideoCount,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -43,10 +45,6 @@ export const Arena: React.FC = () => {
   const [code, setCode] = useState(
     userSolutions[currentProblem.id] || currentProblem.defaultCode
   );
-  const [result, setResult] = useState<{
-    success: boolean;
-    message: string;
-  } | null>(null);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     message: string;
@@ -61,12 +59,16 @@ export const Arena: React.FC = () => {
   const [logs, setLogs] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<"results" | "console">("results");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isShopOpen, setIsShopOpen] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [auraDelta, setAuraDelta] = useState<number | null>(null);
+  const [showAuraDelta, setShowAuraDelta] = useState(false);
+  const prevAuraRef = useRef(aura);
 
   // Reset code when problem changes
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCode(userSolutions[currentProblem.id] || currentProblem.defaultCode);
-    setResult(null);
     setTestResult(null);
     setLogs([]);
     setActiveTab("results");
@@ -76,6 +78,19 @@ export const Arena: React.FC = () => {
   useEffect(() => {
     randomizeVideo();
   }, [randomizeVideo]);
+
+  useEffect(() => {
+    const prev = prevAuraRef.current;
+    if (aura !== prev) {
+      const delta = aura - prev;
+      if (delta !== 0) {
+        setAuraDelta(delta);
+        setShowAuraDelta(true);
+        setTimeout(() => setShowAuraDelta(false), 1500);
+      }
+      prevAuraRef.current = aura;
+    }
+  }, [aura]);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -158,15 +173,10 @@ export const Arena: React.FC = () => {
       worker.terminate();
       decreaseAura(100);
       const failureMessage = "ERROR: Execution Timed Out (2s). -100 AURA";
-      setResult({
-        success: false,
-        message: failureMessage,
-      });
       setTestResult({
         success: false,
         message: failureMessage,
       });
-      setTimeout(() => setResult(null), 4000);
     }, 2000);
 
     worker.onmessage = (e) => {
@@ -189,10 +199,6 @@ export const Arena: React.FC = () => {
           ? `ACCEPTED! +${rewardAmount.toLocaleString()} AURA`
           : "ACCEPTED! (Aura already claimed)";
 
-        setResult({
-          success: true,
-          message: successMessage,
-        });
         setTestResult({
           success: true,
           message: successMessage,
@@ -205,10 +211,6 @@ export const Arena: React.FC = () => {
           ? `Error: ${error}. -100 AURA`
           : `Wrong Answer. -100 AURA`;
 
-        setResult({
-          success: false,
-          message: failureMessage,
-        });
         setTestResult({
           success: false,
           message: failureMessage,
@@ -217,8 +219,6 @@ export const Arena: React.FC = () => {
           firstFailure,
         });
       }
-
-      setTimeout(() => setResult(null), 4000);
     };
 
     worker.onerror = (err) => {
@@ -226,15 +226,10 @@ export const Arena: React.FC = () => {
       worker.terminate();
       decreaseAura(100);
       const failureMessage = `Worker Error: ${err.message}. -100 AURA`;
-      setResult({
-        success: false,
-        message: failureMessage,
-      });
       setTestResult({
         success: false,
         message: failureMessage,
       });
-      setTimeout(() => setResult(null), 4000);
     };
 
     worker.postMessage({
@@ -242,6 +237,12 @@ export const Arena: React.FC = () => {
       funcName,
       testCases: currentProblem.testCases,
     });
+  };
+
+  const handleResetCode = () => {
+    setCode(currentProblem.defaultCode);
+    setUserSolution(currentProblem.id, currentProblem.defaultCode);
+    setIsResetModalOpen(false);
   };
 
   return (
@@ -311,8 +312,8 @@ export const Arena: React.FC = () => {
                     {isCompleted ? <Trophy size={16} /> : p.title.charAt(0)}
                   </div>
                   {isSidebarOpen && (
-                    <div className="flex-1 text-left">
-                      <div className="text-sm font-bold truncate">
+                    <div className="flex-1 text-left min-w-0">
+                      <div className="text-sm font-bold whitespace-normal break-words leading-tight">
                         {p.title}
                       </div>
                       <div className="text-[10px] opacity-50 font-mono">
@@ -331,26 +332,10 @@ export const Arena: React.FC = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Left Panel: Problem & Brain Rot */}
         <div className="w-1/2 flex flex-col border-r border-neutral-800 relative">
-          {/* Result Overlay */}
-          {result && (
-            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none">
-              <div
-                className={`px-6 py-3 rounded-full font-bold text-lg flex items-center gap-2 shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 ${
-                  result.success
-                    ? "bg-green-500 text-black shadow-[0_0_30px_rgba(34,197,94,0.4)]"
-                    : "bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)]"
-                }`}
-              >
-                {result.success ? <CheckCircle /> : <XCircle />}
-                {result.message}
-              </div>
-            </div>
-          )}
-
           <div className="flex-1 bg-neutral-900 p-8 overflow-y-auto scrollbar-thin">
-            <div className="flex justify-between items-start mb-6">
-              <div>
-                <h2 className="text-4xl font-black tracking-tight text-white mb-2">
+            <div className="flex justify-between items-start mb-6 gap-8">
+              <div className="flex-1 min-w-0 max-w-[65%]">
+                <h2 className="text-4xl font-black tracking-tight text-white mb-2 break-words">
                   {currentProblem.title}
                 </h2>
                 <div className="flex gap-2">
@@ -374,12 +359,38 @@ export const Arena: React.FC = () => {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-1 text-yellow-400 font-mono bg-yellow-400/10 px-4 py-2 rounded-2xl border border-yellow-400/20 shadow-[0_0_20px_rgba(250,204,21,0.1)]">
-                <Zap size={20} className="fill-yellow-400" />
-                <span className="text-xl font-bold">
-                  {aura.toLocaleString()}
-                </span>
+              <div className="relative">
+                <div
+                  className={`flex items-center gap-1 text-yellow-400 font-mono bg-yellow-400/10 px-4 py-2 rounded-2xl border border-yellow-400/20 shadow-[0_0_20px_rgba(250,204,21,0.1)] transition-transform ${
+                    showAuraDelta ? "scale-105 ring-2 ring-yellow-400/40" : ""
+                  }`}
+                >
+                  <Zap size={20} className="fill-yellow-400" />
+                  <span className="text-xl font-bold">
+                    {aura === 0 ? "You have no Aura" : aura.toLocaleString()}
+                  </span>
+                </div>
+                {showAuraDelta && auraDelta !== null && (
+                  <div
+                    className={`absolute -top-3 right-0 px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                      auraDelta > 0
+                        ? "bg-green-500 text-black"
+                        : "bg-red-600 text-white"
+                    }`}
+                  >
+                    {auraDelta > 0
+                      ? `+${auraDelta.toLocaleString()}`
+                      : `-${Math.abs(auraDelta).toLocaleString()}`}
+                  </div>
+                )}
               </div>
+              <button
+                onClick={() => setIsShopOpen(true)}
+                className="flex items-center gap-2 bg-green-500 hover:bg-green-400 text-black px-4 py-2 rounded-2xl font-black text-sm transition-all shadow-[0_0_20px_rgba(34,197,94,0.2)] hover:scale-105 cursor-pointer"
+              >
+                <ShoppingCart size={18} />
+                SHOP
+              </button>
             </div>
 
             <div className="prose prose-invert max-w-none mb-12">
@@ -605,14 +616,17 @@ export const Arena: React.FC = () => {
                 >
                   VIM MODE: {isVimMode ? "ON" : "OFF"}
                 </button>
+
+                <button
+                  onClick={() => setIsResetModalOpen(true)}
+                  className="flex items-center gap-2 text-[10px] font-bold px-3 py-2 rounded-lg border bg-neutral-800/50 border-neutral-700/50 text-neutral-500 hover:text-red-400 hover:border-red-500/50 transition-all uppercase tracking-wider cursor-pointer"
+                  title="Reset to Starter Code"
+                >
+                  <RotateCcw size={14} />
+                  Reset
+                </button>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={() => setVideoCount(videoCount === 1 ? 2 : 1)}
-                  className="bg-neutral-800 hover:bg-neutral-700 text-neutral-400 px-4 py-3 rounded-xl font-bold text-xs uppercase transition-all cursor-pointer"
-                >
-                  {videoCount === 1 ? "Double Video" : "Single Video"}
-                </button>
                 <button
                   onClick={handleRunCode}
                   className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-black uppercase tracking-tighter flex items-center gap-3 transition-all active:scale-95 shadow-[0_0_30px_rgba(22,163,74,0.3)] hover:shadow-[0_0_40px_rgba(22,163,74,0.5)] cursor-pointer"
@@ -625,6 +639,46 @@ export const Arena: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Shop isOpen={isShopOpen} onClose={() => setIsShopOpen(false)} />
+
+      {/* Reset Confirmation Modal */}
+      {isResetModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            onClick={() => setIsResetModalOpen(false)}
+          />
+          <div className="relative bg-neutral-900 border border-neutral-800 rounded-3xl p-8 max-w-md w-full shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 bg-red-500/20 rounded-2xl flex items-center justify-center mb-6 text-red-500">
+                <AlertTriangle size={32} />
+              </div>
+              <h3 className="text-2xl font-black mb-2 uppercase tracking-tight">
+                Are you cooked?
+              </h3>
+              <p className="text-neutral-400 mb-8">
+                This will reset your current code back to the starter code. You
+                will lose all your progress on this problem.
+              </p>
+              <div className="flex gap-3 w-full">
+                <button
+                  onClick={() => setIsResetModalOpen(false)}
+                  className="flex-1 px-6 py-3 rounded-xl bg-neutral-800 hover:bg-neutral-700 font-bold transition-all cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleResetCode}
+                  className="flex-1 px-6 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] cursor-pointer"
+                >
+                  Reset Code
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

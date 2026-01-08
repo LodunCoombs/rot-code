@@ -37,71 +37,164 @@ const VideoSlot = memo(
     const playerRef = useRef<YT.Player | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const [isPlayerReady, setIsPlayerReady] = useState(false);
+    const [isBuffering, setIsBuffering] = useState(true);
+    const lastVideoIdRef = useRef<string | null>(null);
+    const bufferingTimeoutRef = useRef<number | null>(null);
 
     const onPlayerStateChange = useCallback(
       (event: YT.OnStateChangeEvent) => {
-        if (event.data === window.YT.PlayerState.ENDED) {
+        // Clear any existing buffering timeout
+        if (bufferingTimeoutRef.current) {
+          clearTimeout(bufferingTimeoutRef.current);
+          bufferingTimeoutRef.current = null;
+        }
+
+        if (event.data === window.YT.PlayerState.PLAYING) {
+          setIsBuffering(false);
+        } else if (
+          event.data === window.YT.PlayerState.BUFFERING ||
+          event.data === -1 // UNSTARTED
+        ) {
+          setIsBuffering(true);
+          // If it stays buffering/unstarted for too long (5s), try to force play or skip
+          bufferingTimeoutRef.current = window.setTimeout(() => {
+            if (playerRef.current) {
+              console.log("Video stuck, attempting recovery...");
+              playerRef.current.playVideo();
+              // If still stuck after another 5s, randomize
+              bufferingTimeoutRef.current = window.setTimeout(() => {
+                const state = playerRef.current?.getPlayerState();
+                if (state === window.YT.PlayerState.BUFFERING || state === -1) {
+                  console.log("Video still stuck, skipping...");
+                  onVideoEnd(index);
+                }
+              }, 5000);
+            }
+          }, 5000);
+        } else if (event.data === window.YT.PlayerState.ENDED) {
           onVideoEnd(index);
         }
+
+        // Help with browser autoplay blocks
+        if (
+          !isMuted &&
+          (event.data === window.YT.PlayerState.PAUSED || event.data === -1)
+        ) {
+          event.target.playVideo();
+        }
       },
-      [index, onVideoEnd]
+      [index, onVideoEnd, isMuted]
     );
 
     const initPlayer = useCallback(
-      (videoId: string) => {
+      (videoId: string, initialMute: boolean, initialStart: number) => {
         if (!window.YT || !window.YT.Player || !containerRef.current) return;
 
-        if (playerRef.current) {
-          try {
-            playerRef.current.destroy();
-          } catch (e) {
-            console.error("Error destroying player:", e);
-          }
-          playerRef.current = null;
-        }
-
-        setIsPlayerReady(false);
-        playerRef.current = new window.YT.Player(containerRef.current, {
-          videoId: videoId,
-          playerVars: {
-            autoplay: 1,
-            mute: isMuted ? 1 : 0,
-            controls: 0,
-            modestbranding: 1,
-            rel: 0,
-            iv_load_policy: 3,
-            disablekb: 1,
-            enablejsapi: 1,
-            start: startTime,
-          },
-          events: {
-            onReady: () => {
-              setIsPlayerReady(true);
+        if (!playerRef.current) {
+          setIsPlayerReady(false);
+          lastVideoIdRef.current = videoId;
+          playerRef.current = new window.YT.Player(containerRef.current, {
+            videoId: videoId,
+            playerVars: {
+              autoplay: 1,
+              mute: initialMute ? 1 : 0,
+              controls: 0,
+              modestbranding: 1,
+              rel: 0,
+              iv_load_policy: 3,
+              disablekb: 1,
+              enablejsapi: 1,
+              start: initialStart,
+              origin: window.location.origin,
             },
-            onStateChange: onPlayerStateChange,
-          },
-        });
+            events: {
+              onReady: (event) => {
+                setIsPlayerReady(true);
+                if (!initialMute) {
+                  event.target.unMute();
+                }
+                event.target.playVideo();
+              },
+              onStateChange: onPlayerStateChange,
+              onError: (e) => {
+                console.error("YouTube Player Error:", e.data);
+                onVideoEnd(index);
+              },
+            },
+          });
+        }
       },
-      [isMuted, onPlayerStateChange, startTime]
+      [index, onPlayerStateChange, onVideoEnd]
     );
 
+    // 1. Initial Setup Effect
     useEffect(() => {
       const videoId = getYoutubeId(url);
       if (!videoId) return;
 
-      if (window.YT && window.YT.Player && !playerRef.current) {
-        initPlayer(videoId);
-      } else if (!window.YT || !window.YT.Player) {
-        const checkAPI = setInterval(() => {
-          if (window.YT && window.YT.Player) {
-            initPlayer(videoId);
-            clearInterval(checkAPI);
-          }
-        }, 100);
-        return () => clearInterval(checkAPI);
-      }
+      const setup = () => {
+        if (window.YT && window.YT.Player) {
+          initPlayer(videoId, isMuted, startTime);
+          return true;
+        }
+        return false;
+      };
 
+      if (!setup()) {
+        const interval = setInterval(() => {
+          if (setup()) clearInterval(interval);
+        }, 100);
+        return () => clearInterval(interval);
+      }
+    }, [initPlayer, isMuted, startTime, url]);
+
+    // 2. Video Loading Effect (Re-use player)
+    useEffect(() => {
+      const videoId = getYoutubeId(url);
+      if (!videoId || !playerRef.current || !isPlayerReady) return;
+
+      if (lastVideoIdRef.current !== videoId) {
+        lastVideoIdRef.current = videoId;
+        try {
+          playerRef.current.loadVideoById({
+            videoId: videoId,
+            startSeconds: startTime,
+          });
+          // After loading, ensure it's playing and mute state is correct
+          if (isMuted) {
+            playerRef.current.mute();
+          } else {
+            playerRef.current.unMute();
+            playerRef.current.playVideo();
+          }
+        } catch (e) {
+          console.error("Error loading video:", e);
+        }
+      }
+    }, [url, startTime, isPlayerReady, isMuted]);
+
+    // 3. Mute Sync Effect
+    useEffect(() => {
+      if (!playerRef.current || !isPlayerReady) return;
+
+      try {
+        if (isMuted) {
+          playerRef.current.mute();
+        } else {
+          playerRef.current.unMute();
+          playerRef.current.playVideo();
+        }
+      } catch (e) {
+        console.error("Error syncing mute:", e);
+      }
+    }, [isMuted, isPlayerReady]);
+
+    // 4. Cleanup Effect
+    useEffect(() => {
       return () => {
+        if (bufferingTimeoutRef.current) {
+          clearTimeout(bufferingTimeoutRef.current);
+        }
         if (playerRef.current) {
           try {
             playerRef.current.destroy();
@@ -109,35 +202,9 @@ const VideoSlot = memo(
             console.error("Error destroying player:", e);
           }
           playerRef.current = null;
-          setIsPlayerReady(false);
         }
       };
-    }, []); // Only init on mount and destroy on unmount
-
-    // Effect for loading new videos or syncing state when player becomes ready
-    useEffect(() => {
-      const videoId = getYoutubeId(url);
-      if (!videoId || !playerRef.current || !isPlayerReady) return;
-
-      try {
-        const currentVideoId = playerRef.current.getVideoData?.()?.video_id;
-
-        if (currentVideoId !== videoId) {
-          playerRef.current.loadVideoById({
-            videoId: videoId,
-            startSeconds: startTime,
-          });
-        }
-
-        if (isMuted) {
-          playerRef.current.mute();
-        } else {
-          playerRef.current.unMute();
-        }
-      } catch (e) {
-        console.error("Error loading video:", e);
-      }
-    }, [url, startTime, isPlayerReady, isMuted]);
+    }, []);
 
     return (
       <div className="relative overflow-hidden w-full h-full bg-black flex items-center justify-center">
@@ -147,6 +214,17 @@ const VideoSlot = memo(
             className="w-full h-full pointer-events-none"
           />
           <div className="absolute inset-0 z-10" />
+
+          {isBuffering && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-sm transition-all duration-500">
+              <div className="relative">
+                <div className="w-16 h-16 border-4 border-white/10 border-t-white rounded-full animate-spin" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <RefreshCw size={24} className="text-white animate-pulse" />
+                </div>
+              </div>
+            </div>
+          )}
 
           <button
             onClick={() => onToggleMute(index)}
@@ -190,7 +268,11 @@ export const VideoPlayer: React.FC = () => {
     <div className="w-full h-full relative bg-black group overflow-hidden">
       <div
         className={`w-full h-full grid gap-1 ${
-          videoUrls.length > 1 ? "grid-rows-2" : "grid-rows-1"
+          videoUrls.length === 1
+            ? "grid-cols-1 grid-rows-1"
+            : videoUrls.length === 2
+            ? "grid-cols-1 grid-rows-2"
+            : "grid-cols-2 grid-rows-2"
         }`}
       >
         {videoUrls.map((url, index) => (

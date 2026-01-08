@@ -34,7 +34,7 @@ export const Landing: React.FC = () => {
 
       <button
         onClick={() => navigate("/arena")}
-        className="group relative px-8 py-4 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xl rounded-full transform hover:scale-110 transition-all duration-200 shadow-[0_0_30px_rgba(250,204,21,0.6)] flex items-center gap-2"
+        className="group relative px-8 py-4 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xl rounded-full transform hover:scale-110 transition-all duration-200 shadow-[0_0_30px_rgba(250,204,21,0.6)] flex items-center gap-2 cursor-pointer"
       >
         <Zap className="w-6 h-6 fill-black group-hover:animate-ping" />
         ENTER THE ROT

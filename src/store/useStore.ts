@@ -1,5 +1,24 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { BRAIN_ROT_VIDEOS, type Video } from "../data/videos";
+import { PROBLEMS } from "../data/problems";
+import { SHOP_ITEMS } from "../data/shopItems";
+
+const DEFAULT_PROBLEM_ID = PROBLEMS[0].id;
+
+const getRandomVideo = (
+  pool: Video[],
+  excludeUrls: string[] = []
+): Video | null => {
+  const filteredPool = pool.filter((v) => !excludeUrls.includes(v.url));
+  const activePool = filteredPool.length > 0 ? filteredPool : pool;
+  if (activePool.length === 0) return null;
+  return activePool[Math.floor(Math.random() * activePool.length)];
+};
+
+const getRandomStartTime = (video: Video): number => {
+  return Math.floor(Math.random() * Math.floor(video.duration * 0.9));
+};
 
 interface AppState {
   aura: number;
@@ -22,45 +41,23 @@ interface AppState {
   videoStartTimes: number[];
   videoCount: number;
   mutedVideos: Record<number, boolean>;
+  purchasedPackIds: string[];
+  selectedPackIds: string[];
   setVideoCount: (count: number) => void;
   toggleMute: (index: number) => void;
   randomizeVideo: () => void;
   randomizeSingleVideo: (index: number) => void;
+  buyPack: (packId: string, cost: number) => boolean;
+  togglePackSelection: (packId: string) => void;
+  setAura: (amount: number) => void;
 }
-
-const BRAIN_ROT_VIDEOS = [
-  { url: "https://www.youtube.com/watch?v=u7kdVe8q5zs", duration: 1852 }, // Minecraft Parkour
-  { url: "https://www.youtube.com/watch?v=Xo16J6fT1bE", duration: 555 }, // Subway
-  { url: "https://www.youtube.com/watch?v=lcPTDc9vHkE", duration: 1200 }, // Slime
-  { url: "https://www.youtube.com/watch?v=N1nnCsqS8vg", duration: 1240 }, // Roblox Parkour
-  { url: "https://www.youtube.com/watch?v=noLL5xy0UnU", duration: 1801 }, // Bedwars Gameplay
-  { url: "https://www.youtube.com/watch?v=49R3ZQd3DIw", duration: 139 }, // Gigachad Montage
-  { url: "https://www.youtube.com/watch?v=cm-Cyyx2V_s", duration: 56 }, // Mobile Ads Be Like (Minecraft)
-  { url: "https://www.youtube.com/watch?v=7DsDL3T3gmU", duration: 87 }, // How Sweats Play Cold War
-  { url: "https://www.youtube.com/watch?v=aXAtheKVubk", duration: 70 }, // Italian Brainrot
-  { url: "https://www.youtube.com/watch?v=L1fFCnb_SUk", duration: 3602 }, // Sora AI Videos Compliation
-  { url: "https://www.youtube.com/watch?v=AFqksA1YDNM", duration: 924 }, // Only Up Speedrun
-  { url: "https://www.youtube.com/watch?v=OMm_-TlFdRQ", duration: 490 }, // BeamNG.drive Wipeout Course
-  { url: "https://www.youtube.com/watch?v=VahKXgW2nXc", duration: 3703 }, // Hydraulic Press Compliation
-  { url: "https://www.youtube.com/watch?v=etp46Aca_UM", duration: 4212 }, // Kinetic Sand Cutting
-  { url: "https://www.youtube.com/watch?v=uOAvgzd8M6Y", duration: 9225 }, // Skibidi Toilet Episodes
-  { url: "https://www.youtube.com/watch?v=qlg_9XVVkj4", duration: 1085 }, // Geometry Dash (Lobotomy Dash)
-  { url: "https://www.youtube.com/watch?v=Lixl3-jz7k8", duration: 4034 }, // CSGO Surfing
-  { url: "https://www.youtube.com/watch?v=KipjW4NNbro", duration: 98151 }, // Power Wash Simulator
-  { url: "https://www.youtube.com/watch?v=M-6fjWFEHbE", duration: 77 }, // Falling Through Years of Minecraft
-  { url: "https://www.youtube.com/watch?v=nOOrK9KBQBY", duration: 368 }, // Galaxy Collapse WhiteCat Osu!
-  { url: "https://www.youtube.com/watch?v=4DLKNVcYOvY", duration: 515 }, // Teardown Black Hole
-  { url: "https://www.youtube.com/watch?v=jQviW9MlQZg", duration: 339 }, // Count Masters Mobile Game
-  { url: "https://www.youtube.com/watch?v=jskhmfC-wh4", duration: 322 }, // Beat Saber Camelia Ghost Expert Plus
-  { url: "https://www.youtube.com/watch?v=DsSbjQYFo1A", duration: 630 }, // Cluster Truck
-];
 
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       aura: 0,
       completedProblemIds: [],
-      currentProblemId: "two-sum-awesome",
+      currentProblemId: DEFAULT_PROBLEM_ID,
       userSolutions: {},
 
       increaseAura: (amount) => set((state) => ({ aura: state.aura + amount })),
@@ -86,13 +83,15 @@ export const useStore = create<AppState>()(
 
       isVimMode: false,
       toggleVimMode: () => set((state) => ({ isVimMode: !state.isVimMode })),
-      fontSize: 16,
+      fontSize: 20,
       setFontSize: (size) => set({ fontSize: size }),
 
-      videoUrls: [BRAIN_ROT_VIDEOS[0].url],
+      videoUrls: [BRAIN_ROT_VIDEOS["classic-slop"][0].url],
       videoStartTimes: [0],
       videoCount: 1,
       mutedVideos: {},
+      purchasedPackIds: ["classic-slop", "single-video"],
+      selectedPackIds: ["classic-slop", "single-video"],
       setVideoCount: (count) => {
         set({ videoCount: count });
         get().randomizeVideo();
@@ -106,31 +105,23 @@ export const useStore = create<AppState>()(
         }));
       },
       randomizeVideo: () => {
-        const { videoCount, videoUrls } = get();
+        const { videoCount, videoUrls, selectedPackIds } = get();
+        const selectedPool = selectedPackIds
+          .flatMap((id) => BRAIN_ROT_VIDEOS[id] || [])
+          .filter(Boolean);
+
+        if (selectedPool.length === 0) return;
+
         const newUrls: string[] = [];
         const newStartTimes: number[] = [];
-        let availablePool = [...BRAIN_ROT_VIDEOS];
+        let availablePool = [...selectedPool];
 
         for (let i = 0; i < videoCount; i++) {
-          if (availablePool.length === 0) break;
-
-          const currentVideoInSlot = videoUrls[i];
-          const poolForThisSlot = availablePool.filter(
-            (v) => v.url !== currentVideoInSlot
-          );
-
-          const activePool =
-            poolForThisSlot.length > 0 ? poolForThisSlot : availablePool;
-
-          const randomIndex = Math.floor(Math.random() * activePool.length);
-          const selectedVideo = activePool[randomIndex];
+          const selectedVideo = getRandomVideo(availablePool, [videoUrls[i]]);
+          if (!selectedVideo) break;
 
           newUrls.push(selectedVideo.url);
-
-          // Pick a random start time within the first 90% of the video
-          const maxStart = Math.floor(selectedVideo.duration * 0.9);
-          newStartTimes.push(Math.floor(Math.random() * maxStart));
-
+          newStartTimes.push(getRandomStartTime(selectedVideo));
           availablePool = availablePool.filter(
             (v) => v.url !== selectedVideo.url
           );
@@ -140,25 +131,125 @@ export const useStore = create<AppState>()(
       },
 
       randomizeSingleVideo: (index) => {
-        const { videoUrls, videoStartTimes } = get();
-        const availablePool = BRAIN_ROT_VIDEOS.filter(
-          (v) => !videoUrls.includes(v.url)
-        );
+        const { videoUrls, videoStartTimes, selectedPackIds } = get();
+        const selectedPool = selectedPackIds
+          .flatMap((id) => BRAIN_ROT_VIDEOS[id] || [])
+          .filter(Boolean);
 
-        if (availablePool.length === 0) return;
-
-        const randomIndex = Math.floor(Math.random() * availablePool.length);
-        const selectedVideo = availablePool[randomIndex];
+        const selectedVideo = getRandomVideo(selectedPool, videoUrls);
+        if (!selectedVideo) return;
 
         const newUrls = [...videoUrls];
         const newStartTimes = [...videoStartTimes];
 
         newUrls[index] = selectedVideo.url;
-        const maxStart = Math.floor(selectedVideo.duration * 0.9);
-        newStartTimes[index] = Math.floor(Math.random() * maxStart);
+        newStartTimes[index] = getRandomStartTime(selectedVideo);
 
         set({ videoUrls: newUrls, videoStartTimes: newStartTimes });
       },
+
+      buyPack: (packId, cost) => {
+        const { aura, purchasedPackIds, decreaseAura, togglePackSelection } =
+          get();
+        if (aura >= cost && !purchasedPackIds.includes(packId)) {
+          decreaseAura(cost);
+          set({
+            purchasedPackIds: [...purchasedPackIds, packId],
+          });
+
+          // If it's a video mode feature, use togglePackSelection to handle exclusivity
+          if (
+            packId === "single-video" ||
+            packId === "two-video" ||
+            packId === "four-video"
+          ) {
+            togglePackSelection(packId);
+          } else {
+            const { selectedPackIds } = get();
+            set({
+              selectedPackIds: [...selectedPackIds, packId],
+            });
+            get().randomizeVideo();
+          }
+
+          return true;
+        }
+        return false;
+      },
+
+      togglePackSelection: (packId) => {
+        const { selectedPackIds } = get();
+        const item = SHOP_ITEMS.find((i) => i.id === packId);
+        if (!item) return;
+
+        // Handle exclusive video count features
+        if (packId === "single-video") {
+          if (selectedPackIds.includes("single-video")) return; // Always keep one selected
+          set({
+            selectedPackIds: [
+              ...selectedPackIds.filter(
+                (id) => id !== "two-video" && id !== "four-video"
+              ),
+              "single-video",
+            ],
+            videoCount: 1,
+          });
+          get().randomizeVideo();
+          return;
+        }
+
+        if (packId === "two-video") {
+          if (selectedPackIds.includes("two-video")) return; // Always keep one selected
+          set({
+            selectedPackIds: [
+              ...selectedPackIds.filter(
+                (id) => id !== "single-video" && id !== "four-video"
+              ),
+              "two-video",
+            ],
+            videoCount: 2,
+          });
+          get().randomizeVideo();
+          return;
+        }
+
+        if (packId === "four-video") {
+          if (selectedPackIds.includes("four-video")) return;
+          set({
+            selectedPackIds: [
+              ...selectedPackIds.filter(
+                (id) => id !== "single-video" && id !== "two-video"
+              ),
+              "four-video",
+            ],
+            videoCount: 4,
+          });
+          get().randomizeVideo();
+          return;
+        }
+
+        if (selectedPackIds.includes(packId)) {
+          // If it's a standard pack, don't allow deselecting the last one
+          if (item.category === "pack") {
+            const selectedPacks = selectedPackIds.filter((id) => {
+              const shopItem = SHOP_ITEMS.find((i) => i.id === id);
+              return shopItem?.category === "pack";
+            });
+
+            if (selectedPacks.length <= 1) return;
+          }
+
+          set({
+            selectedPackIds: selectedPackIds.filter((id) => id !== packId),
+          });
+          get().randomizeVideo();
+        } else {
+          set({ selectedPackIds: [...selectedPackIds, packId] });
+          get().randomizeVideo();
+        }
+      },
+
+      setAura: (amount) => set({ aura: amount }),
     }),
     {
       name: "rotcode-storage",
@@ -170,6 +261,8 @@ export const useStore = create<AppState>()(
         userSolutions: state.userSolutions,
         fontSize: state.fontSize,
         videoCount: state.videoCount,
+        purchasedPackIds: state.purchasedPackIds,
+        selectedPackIds: state.selectedPackIds,
       }),
     }
   )
