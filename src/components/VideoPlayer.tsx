@@ -212,6 +212,15 @@ const VideoSlot = memo(
       };
     }, []);
 
+    const [shouldPulse, setShouldPulse] = useState(true);
+
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        setShouldPulse(false);
+      }, 5000); // Pulse for 5 seconds on load
+      return () => clearTimeout(timer);
+    }, []);
+
     return (
       <div className="relative overflow-hidden w-full h-full bg-black flex items-center justify-center">
         <div className="w-full h-full flex items-center justify-center relative">
@@ -234,7 +243,11 @@ const VideoSlot = memo(
 
           <button
             onClick={() => onToggleMute(index)}
-            className="absolute bottom-2 left-2 z-30 bg-black/60 hover:bg-black/80 text-white p-2 rounded-xl backdrop-blur-md transition-all border border-white/20 shadow-lg cursor-pointer flex items-center justify-center"
+            className={`absolute bottom-2 left-2 z-30 p-2 rounded-xl backdrop-blur-md transition-all shadow-lg cursor-pointer flex items-center justify-center ${
+              shouldPulse && isMuted
+                ? "animate-pulse scale-125 bg-white/20 border-2 border-white"
+                : "bg-black/60 hover:bg-black/80 text-white border border-white/20"
+            }`}
             title={isMuted ? "Unmute" : "Mute"}
           >
             {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
