@@ -39,6 +39,7 @@ const VideoSlot = memo(
     const [isPlayerReady, setIsPlayerReady] = useState(false);
     const [isBuffering, setIsBuffering] = useState(true);
     const lastVideoIdRef = useRef<string | null>(null);
+    const lastStartTimeRef = useRef<number | null>(null);
     const bufferingTimeoutRef = useRef<number | null>(null);
 
     const onPlayerStateChange = useCallback(
@@ -93,6 +94,7 @@ const VideoSlot = memo(
         if (!playerRef.current) {
           setIsPlayerReady(false);
           lastVideoIdRef.current = videoId;
+          lastStartTimeRef.current = initialStart;
           playerRef.current = new window.YT.Player(containerRef.current, {
             videoId: videoId,
             playerVars: {
@@ -153,8 +155,12 @@ const VideoSlot = memo(
       const videoId = getYoutubeId(url);
       if (!videoId || !playerRef.current || !isPlayerReady) return;
 
-      if (lastVideoIdRef.current !== videoId) {
+      if (
+        lastVideoIdRef.current !== videoId ||
+        lastStartTimeRef.current !== startTime
+      ) {
         lastVideoIdRef.current = videoId;
+        lastStartTimeRef.current = startTime;
         try {
           playerRef.current.loadVideoById({
             videoId: videoId,

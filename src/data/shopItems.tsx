@@ -24,7 +24,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     id: "classic-slop",
     name: "Classic Slop",
     description:
-      "The essential foundations of focus-destruction. Minecraft, Subway Surfers, and more.",
+      "The essential foundations of dopamine. Minecraft, Subway Surfers, and more.",
     cost: 0,
     icon: <Film className="w-6 h-6" />,
     category: "pack",
@@ -32,8 +32,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   {
     id: "gamers-brainrot",
     name: "Gamer's Brainrot",
-    description:
-      "High-intensity gameplay clips. CS:GO Surfing, Geometry Dash, and speedruns.",
+    description: "Intense and satisfying gameplay clips to rot your brain.",
     cost: 1000,
     icon: <Gamepad2 className="w-6 h-6" />,
     category: "pack",
@@ -42,7 +41,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     id: "oddly-satisfying",
     name: "Oddly Satisfying",
     description:
-      "Kinetic sand, soap cutting, and hydraulic presses to melt your brain.",
+      "Kinetic sand, soap cutting, ASMR, and hydraulic presses to melt your brain.",
     cost: 1000,
     icon: <Sparkles className="w-6 h-6" />,
     category: "pack",
@@ -51,7 +50,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     id: "cat-memes",
     name: "Cat Memes",
     description:
-      "The internet was made for this. Cat vibing, meowing, and pure feline chaos.",
+      "The internet was made for this. Cats vibing, singing, meowing, and chaos.",
     cost: 3000,
     icon: <Cat className="w-6 h-6" />,
     category: "pack",

@@ -42,8 +42,7 @@ export const Landing: React.FC = () => {
       </button>
 
       <div className="mt-16 text-sm text-neutral-600">
-        Warning: May cause increased WPM (Words Per Minute) and decreased
-        attention span.
+        Warning: May cause a decreased attention span.
       </div>
     </div>
   );

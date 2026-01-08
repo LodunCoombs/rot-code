@@ -386,9 +386,12 @@ export const Arena: React.FC = () => {
               </div>
               <button
                 onClick={() => setIsShopOpen(true)}
-                className="flex items-center gap-2 bg-green-500 hover:bg-green-400 text-black px-4 py-2 rounded-2xl font-black text-sm transition-all shadow-[0_0_20px_rgba(34,197,94,0.2)] hover:scale-105 cursor-pointer"
+                className="flex items-center gap-2.5 bg-gradient-to-r from-green-400 to-emerald-600 hover:from-green-300 hover:to-emerald-500 text-black px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-[0_0_25px_rgba(34,197,94,0.3)] hover:shadow-[0_0_35px_rgba(34,197,94,0.5)] hover:scale-105 active:scale-95 cursor-pointer border border-green-300/20 group/shop"
               >
-                <ShoppingCart size={18} />
+                <ShoppingCart
+                  size={20}
+                  className="group-hover/shop:rotate-12 transition-transform"
+                />
                 SHOP
               </button>
             </div>

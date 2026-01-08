@@ -394,7 +394,122 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {SHOP_ITEMS.filter((item) => item.category === "feature").map(
+              {SHOP_ITEMS.filter(
+                (item) =>
+                  item.category === "feature" && item.id !== "four-video"
+              ).map((item) => {
+                const isOwned = purchasedPackIds.includes(item.id);
+                const isSelected = selectedPackIds.includes(item.id);
+                const canAfford = aura >= item.cost;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`group relative bg-neutral-800/50 border p-6 rounded-2xl transition-all ${
+                      isOwned
+                        ? isSelected
+                          ? "border-green-500/30"
+                          : "border-neutral-800"
+                        : "border-neutral-800 hover:border-neutral-600"
+                    }`}
+                  >
+                    <div className="flex items-start gap-4">
+                      <div
+                        className={`w-12 h-12 rounded-xl border flex items-center justify-center group-hover:scale-110 transition-transform ${
+                          isOwned
+                            ? isSelected
+                              ? "bg-green-500/10 border-green-500/20"
+                              : "bg-neutral-900 border-neutral-800"
+                            : "bg-neutral-900 border-neutral-800"
+                        }`}
+                      >
+                        {isOwned ? (
+                          <Check
+                            className={
+                              isSelected ? "text-green-500" : "text-neutral-500"
+                            }
+                            size={24}
+                          />
+                        ) : (
+                          item.icon
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-1">
+                          <h4
+                            className={`font-bold text-lg transition-colors ${
+                              isOwned && isSelected ? "text-green-400" : ""
+                            }`}
+                          >
+                            {item.name}
+                          </h4>
+                          {isOwned ? (
+                            <div className="flex items-center gap-2">
+                              {isSelected && (
+                                <span className="text-[10px] font-black px-2 py-1 rounded bg-green-500/20 text-green-400 uppercase tracking-widest border border-green-500/20">
+                                  Selected
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <div
+                              className={`flex items-center gap-1 font-mono text-sm font-bold ${
+                                canAfford
+                                  ? "text-yellow-400"
+                                  : "text-neutral-600"
+                              }`}
+                            >
+                              <Zap
+                                size={14}
+                                className={
+                                  canAfford
+                                    ? "fill-yellow-400"
+                                    : "fill-neutral-600"
+                                }
+                              />
+                              {item.cost.toLocaleString()}
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-sm text-neutral-500 leading-snug">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isOwned ? (
+                      <button
+                        onClick={() => togglePackSelection(item.id)}
+                        disabled={isSelected}
+                        className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
+                          isSelected
+                            ? "bg-neutral-800 text-neutral-600 cursor-not-allowed border border-neutral-700"
+                            : "bg-neutral-800 text-neutral-400 hover:bg-green-500/10 hover:text-green-500 border border-neutral-700 hover:border-green-500/20 cursor-pointer"
+                        }`}
+                      >
+                        <Power size={14} />
+                        {isSelected ? "Currently Active" : "Activate Feature"}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => buyPack(item.id, item.cost)}
+                        disabled={!canAfford}
+                        className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all transform translate-y-2 group-hover:translate-y-0 duration-300 flex items-center justify-center gap-2 ${
+                          canAfford
+                            ? "bg-white text-black hover:bg-green-500 cursor-pointer opacity-0 group-hover:opacity-100"
+                            : "bg-neutral-800 text-neutral-600 cursor-not-allowed opacity-40"
+                        }`}
+                      >
+                        {!canAfford && <Lock size={14} />}
+                        {canAfford ? "Purchase Upgrade" : "Insufficient Aura"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Special row for iPad Kid Mode at the bottom of Upgrades */}
+              {SHOP_ITEMS.filter((item) => item.id === "four-video").map(
                 (item) => {
                   const isOwned = purchasedPackIds.includes(item.id);
                   const isSelected = selectedPackIds.includes(item.id);
@@ -403,107 +518,125 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                   return (
                     <div
                       key={item.id}
-                      className={`group relative bg-neutral-800/50 border p-6 rounded-2xl transition-all ${
+                      className={`group relative md:col-span-2 bg-gradient-to-br from-blue-900/20 via-purple-900/10 to-pink-900/20 border-2 p-6 rounded-3xl transition-all duration-500 ${
                         isOwned
                           ? isSelected
-                            ? "border-green-500/30"
-                            : "border-neutral-800"
-                          : "border-neutral-800 hover:border-neutral-600"
+                            ? "border-blue-500/50 shadow-[0_0_30px_rgba(59,130,246,0.2)]"
+                            : "border-blue-900/20 grayscale-[0.5] opacity-80"
+                          : "border-blue-900/20 hover:border-blue-500/40"
                       }`}
                     >
-                      <div className="flex items-start gap-4">
+                      <div className="flex flex-col md:flex-row md:items-center gap-6">
                         <div
-                          className={`w-12 h-12 rounded-xl border flex items-center justify-center group-hover:scale-110 transition-transform ${
+                          className={`w-14 h-14 rounded-xl border-2 flex items-center justify-center group-hover:scale-110 transition-transform duration-500 ${
                             isOwned
                               ? isSelected
-                                ? "bg-green-500/10 border-green-500/20"
-                                : "bg-neutral-900 border-neutral-800"
-                              : "bg-neutral-900 border-neutral-800"
+                                ? "bg-blue-500/20 border-blue-500/40 animate-pulse"
+                                : "bg-blue-900/10 border-blue-900/20"
+                              : "bg-neutral-900 border-blue-900/20"
                           }`}
                         >
-                          {isOwned ? (
-                            <Check
-                              className={
-                                isSelected
-                                  ? "text-green-500"
-                                  : "text-neutral-500"
-                              }
-                              size={24}
+                          <div className="grid grid-cols-2 gap-0.5 p-1.5">
+                            <div
+                              className={`w-2 h-2 rounded-sm ${
+                                isOwned && isSelected
+                                  ? "bg-blue-400"
+                                  : "bg-neutral-700"
+                              }`}
                             />
-                          ) : (
-                            item.icon
-                          )}
+                            <div
+                              className={`w-2 h-2 rounded-sm ${
+                                isOwned && isSelected
+                                  ? "bg-purple-400"
+                                  : "bg-neutral-700"
+                              }`}
+                            />
+                            <div
+                              className={`w-2 h-2 rounded-sm ${
+                                isOwned && isSelected
+                                  ? "bg-pink-400"
+                                  : "bg-neutral-700"
+                              }`}
+                            />
+                            <div
+                              className={`w-2 h-2 rounded-sm ${
+                                isOwned && isSelected
+                                  ? "bg-cyan-400"
+                                  : "bg-neutral-700"
+                              }`}
+                            />
+                          </div>
                         </div>
+
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <h4
-                              className={`font-bold text-lg transition-colors ${
-                                isOwned && isSelected ? "text-green-400" : ""
-                              }`}
-                            >
+                            <h4 className="text-xl font-black tracking-tight text-white group-hover:text-blue-400 transition-colors origin-left">
                               {item.name}
                             </h4>
-                            {isOwned ? (
-                              <div className="flex items-center gap-2">
-                                {isSelected && (
-                                  <span className="text-[10px] font-black px-2 py-1 rounded bg-green-500/20 text-green-400 uppercase tracking-widest border border-green-500/20">
-                                    Selected
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
+                            {!isOwned && (
                               <div
-                                className={`flex items-center gap-1 font-mono text-sm font-bold ${
+                                className={`flex items-center gap-2 font-mono text-lg font-black ${
                                   canAfford
-                                    ? "text-yellow-400"
-                                    : "text-neutral-600"
+                                    ? "text-blue-400"
+                                    : "text-neutral-700"
                                 }`}
                               >
                                 <Zap
-                                  size={14}
+                                  size={18}
                                   className={
                                     canAfford
-                                      ? "fill-yellow-400"
-                                      : "fill-neutral-600"
+                                      ? "fill-blue-400"
+                                      : "fill-neutral-700"
                                   }
                                 />
                                 {item.cost.toLocaleString()}
                               </div>
                             )}
                           </div>
-                          <p className="text-sm text-neutral-500 leading-snug">
+                          <p className="text-sm text-neutral-400 font-medium leading-relaxed">
                             {item.description}
                           </p>
                         </div>
-                      </div>
 
-                      {isOwned ? (
-                        <button
-                          onClick={() => togglePackSelection(item.id)}
-                          disabled={isSelected}
-                          className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
-                            isSelected
-                              ? "bg-neutral-800 text-neutral-600 cursor-not-allowed border border-neutral-700"
-                              : "bg-neutral-800 text-neutral-400 hover:bg-green-500/10 hover:text-green-500 border border-neutral-700 hover:border-green-500/20 cursor-pointer"
-                          }`}
-                        >
-                          <Power size={14} />
-                          {isSelected ? "Currently Active" : "Activate Feature"}
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => buyPack(item.id, item.cost)}
-                          disabled={!canAfford}
-                          className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all transform translate-y-2 group-hover:translate-y-0 duration-300 flex items-center justify-center gap-2 ${
-                            canAfford
-                              ? "bg-white text-black hover:bg-green-500 cursor-pointer opacity-0 group-hover:opacity-100"
-                              : "bg-neutral-800 text-neutral-600 cursor-not-allowed opacity-40"
-                          }`}
-                        >
-                          {!canAfford && <Lock size={14} />}
-                          {canAfford ? "Purchase Upgrade" : "Insufficient Aura"}
-                        </button>
-                      )}
+                        <div className="md:w-56">
+                          {isOwned ? (
+                            <button
+                              onClick={() => togglePackSelection(item.id)}
+                              disabled={isSelected}
+                              className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
+                                isSelected
+                                  ? "bg-blue-600/20 text-blue-400 border border-blue-500/30 cursor-not-allowed"
+                                  : "bg-neutral-800 text-neutral-400 hover:bg-blue-600/20 hover:text-blue-400 border border-neutral-700 hover:border-blue-500/30 cursor-pointer"
+                              }`}
+                            >
+                              <Power size={14} />
+                              {isSelected ? "Currently Active" : "Go Full iPad"}
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => buyPack(item.id, item.cost)}
+                              disabled={!canAfford}
+                              className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
+                                canAfford
+                                  ? "bg-blue-600 text-white hover:bg-blue-500 hover:scale-105 cursor-pointer shadow-lg shadow-blue-600/20 border border-white/10"
+                                  : "bg-neutral-800 text-neutral-600 cursor-not-allowed opacity-50"
+                              }`}
+                            >
+                              {canAfford ? (
+                                <>
+                                  <Sparkles size={14} />
+                                  Unlock Max Stimulation
+                                </>
+                              ) : (
+                                <>
+                                  <Lock size={14} />
+                                  Insufficient Aura
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   );
                 }

@@ -41,7 +41,6 @@ export const BRAIN_ROT_VIDEOS: Record<string, Video[]> = {
     { url: "https://www.youtube.com/watch?v=uOAvgzd8M6Y", duration: 9225 }, // Skibidi Toilet Episodes
     { url: "https://www.youtube.com/watch?v=awyW_qtaA6k", duration: 104 }, // Brainrot Say The Word On Beat
     { url: "https://www.youtube.com/watch?v=eXGZJS7S2xE", duration: 19 }, // Bob Seven Rings
-    { url: "https://www.youtube.com/watch?v=XlGgOgcRF9Q", duration: 23 }, // Cynthia Erivo memes
     { url: "https://www.youtube.com/watch?v=ttsehcXNEgs", duration: 12 }, // Beefin With My Chick While I'm In Jail
     { url: "https://www.youtube.com/watch?v=u-8B1tXQuWg", duration: 75 }, // Labubu Funk
     { url: "https://www.youtube.com/watch?v=VsftZfqLMAc", duration: 139 }, // Bread Falling Over
