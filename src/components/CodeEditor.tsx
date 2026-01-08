@@ -30,6 +30,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       automaticLayout: true,
+      wordWrap: "on",
       theme: "vs-dark",
     });
   };

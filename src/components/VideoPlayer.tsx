@@ -217,7 +217,7 @@ const VideoSlot = memo(
     useEffect(() => {
       const timer = setTimeout(() => {
         setShouldPulse(false);
-      }, 5000); // Pulse for 5 seconds on load
+      }, 7000); // Pulse for 7 seconds on load
       return () => clearTimeout(timer);
     }, []);
 
@@ -268,6 +268,7 @@ export const VideoPlayer: React.FC = () => {
   const mutedVideos = useStore((state) => state.mutedVideos);
   const toggleMute = useStore((state) => state.toggleMute);
   const [isClient, setIsClient] = useState(false);
+  const [shouldPulse, setShouldPulse] = useState(true);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -279,6 +280,11 @@ export const VideoPlayer: React.FC = () => {
       const firstScriptTag = document.getElementsByTagName("script")[0];
       firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
     }
+
+    const timer = setTimeout(() => {
+      setShouldPulse(false);
+    }, 7000); // Pulse for 7 seconds on load
+    return () => clearTimeout(timer);
   }, []);
 
   if (!isClient) return <div className="w-full h-full bg-black" />;
@@ -309,7 +315,12 @@ export const VideoPlayer: React.FC = () => {
 
       <button
         onClick={randomizeVideo}
-        className="absolute bottom-4 right-4 z-20 bg-black/60 hover:bg-white/20 text-white p-2 rounded-full backdrop-blur-md transition-all border border-white/10 cursor-pointer shadow-lg"
+        className={`absolute bottom-4 right-4 z-20 p-2 rounded-full backdrop-blur-md transition-all border shadow-lg cursor-pointer ${
+          shouldPulse
+            ? "animate-pulse bg-black border-white text-white"
+            : "bg-black/60 hover:bg-white/20 text-white border-white/10"
+        }`}
+        title="Skip All Videos"
       >
         <RefreshCw size={20} />
       </button>

@@ -462,51 +462,28 @@ export const PROBLEMS: Problem[] = [
     ],
   },
   {
-    id: "merge-k-lists",
-    title: "Merge k Sorted Lists",
+    id: "longest-valid-parentheses",
+    title: "Longest Valid Parentheses",
     difficulty: "High Aura",
     description:
-      "You are given an array of k linked-lists lists, each linked-list is sorted in ascending order. Merge all the linked-lists into one sorted linked-list and return it. (For this challenge, use arrays instead of linked lists).",
-    defaultCode: `function mergeKLists(lists) {
+      "Given a string containing just the characters '(' and ')', return the length of the longest valid (well-formed) parentheses substring.",
+    defaultCode: `function longestValidParentheses(s) {
   // Write your code here
-  return [];
+  return 0;
 }`,
     examples: [
-      { input: "lists = [[1,4,5],[1,3,4],[2,6]]", output: "[1,1,2,3,4,4,5,6]" },
+      { input: 's = "(()"', output: "2" },
+      { input: 's = ")()())"', output: "4" },
+      { input: 's = ""', output: "0" },
     ],
     testCases: [
-      {
-        input: [
-          [
-            [1, 4, 5],
-            [1, 3, 4],
-            [2, 6],
-          ],
-        ],
-        output: [1, 1, 2, 3, 4, 4, 5, 6],
-      },
-      { input: [[]], output: [] },
-      { input: [[[]]], output: [] },
-      { input: [[[1]]], output: [1] },
-      {
-        input: [
-          [
-            [1, 2],
-            [1, 2],
-          ],
-        ],
-        output: [1, 1, 2, 2],
-      },
-      {
-        input: [
-          [
-            [10, 20],
-            [5, 15],
-            [1, 30],
-          ],
-        ],
-        output: [1, 5, 10, 15, 20, 30],
-      },
+      { input: ["(()"], output: 2 },
+      { input: [")()())"], output: 4 },
+      { input: [""], output: 0 },
+      { input: ["()()"], output: 4 },
+      { input: ["((()))"], output: 6 },
+      { input: ["()(()"], output: 2 },
+      { input: ["(()())"], output: 6 },
     ],
   },
   {
