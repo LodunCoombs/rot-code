@@ -1,9 +1,17 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Brain, Zap } from "lucide-react";
+import { playSound, SOUNDS } from "../utils/sounds";
 
 export const Landing: React.FC = () => {
   const navigate = useNavigate();
+
+  const handleEnter = () => {
+    playSound(SOUNDS.ENTER_ROT);
+    setTimeout(() => {
+      navigate("/arena");
+    }, 100);
+  };
 
   return (
     <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
@@ -33,7 +41,7 @@ export const Landing: React.FC = () => {
       </p>
 
       <button
-        onClick={() => navigate("/arena")}
+        onClick={handleEnter}
         className="group relative px-8 py-4 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xl rounded-full transform hover:scale-110 transition-all duration-200 shadow-[0_0_30px_rgba(250,204,21,0.6)] flex items-center gap-2 cursor-pointer"
       >
         <Zap className="w-6 h-6 fill-black group-hover:animate-ping" />

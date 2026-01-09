@@ -127,11 +127,19 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
         <div className="flex-1 overflow-y-auto p-8 space-y-12">
           {/* Standard Packs Section */}
           <section>
-            <div className="flex items-center gap-3 mb-8">
-              <Film className="text-neutral-500" size={20} />
-              <h3 className="text-sm font-black uppercase tracking-[0.2em] text-neutral-500">
-                Standard Packs
-              </h3>
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-3">
+                <Film className="text-neutral-500" size={20} />
+                <h3 className="text-sm font-black uppercase tracking-[0.2em] text-neutral-500">
+                  Standard Packs
+                </h3>
+              </div>
+              <div className="flex items-center gap-2 text-green-500/50">
+                <Sparkles size={14} />
+                <span className="text-[10px] font-bold uppercase tracking-widest">
+                  Benefits are permanent once purchased
+                </span>
+              </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {SHOP_ITEMS.filter(
@@ -179,17 +187,24 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
-                          <h4
-                            className={`font-bold text-lg transition-colors whitespace-normal break-words leading-tight ${
-                              isOwned
-                                ? isSelected
-                                  ? "text-green-400"
-                                  : "text-red-400/70"
-                                : ""
-                            }`}
-                          >
-                            {item.name}
-                          </h4>
+                          <div className="flex flex-col">
+                            <h4
+                              className={`font-bold text-lg transition-colors whitespace-normal break-words leading-tight ${
+                                isOwned
+                                  ? isSelected
+                                    ? "text-green-400"
+                                    : "text-red-400/70"
+                                  : ""
+                              }`}
+                            >
+                              {item.name}
+                            </h4>
+                            {item.benefit && (
+                              <span className="text-[10px] font-black text-green-500/80 uppercase tracking-widest mt-0.5">
+                                {item.benefit}
+                              </span>
+                            )}
+                          </div>
                           {isOwned ? (
                             <div className="flex items-center gap-2">
                               {!isSelected && (
@@ -315,9 +330,16 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
 
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <h4 className="text-xl font-black tracking-tight text-white group-hover:text-purple-400 transition-colors whitespace-normal break-words leading-tight">
-                              {item.name}
-                            </h4>
+                            <div className="flex flex-col">
+                              <h4 className="text-xl font-black tracking-tight text-white group-hover:text-purple-400 transition-colors whitespace-normal break-words leading-tight">
+                                {item.name}
+                              </h4>
+                              {item.benefit && (
+                                <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest mt-0.5">
+                                  {item.benefit}
+                                </span>
+                              )}
+                            </div>
                             {!isOwned && (
                               <div
                                 className={`flex items-center gap-2 font-mono text-lg font-black ${
@@ -424,7 +446,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                     className={`group relative bg-neutral-800/50 border p-6 rounded-2xl transition-all ${
                       isOwned
                         ? isSelected
-                          ? "border-green-500/30"
+                          ? "border-blue-500/30"
                           : "border-neutral-800"
                         : "border-neutral-800 hover:border-neutral-600"
                     }`}
@@ -434,7 +456,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                         className={`w-12 h-12 rounded-xl border flex items-center justify-center group-hover:scale-110 transition-transform ${
                           isOwned
                             ? isSelected
-                              ? "bg-green-500/10 border-green-500/20"
+                              ? "bg-blue-500/10 border-blue-500/20"
                               : "bg-neutral-900 border-neutral-800"
                             : "bg-neutral-900 border-neutral-800"
                         }`}
@@ -442,7 +464,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                         {isOwned ? (
                           <Check
                             className={
-                              isSelected ? "text-green-500" : "text-neutral-500"
+                              isSelected ? "text-blue-500" : "text-neutral-500"
                             }
                             size={24}
                           />
@@ -452,13 +474,20 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
-                          <h4
-                            className={`font-bold text-lg transition-colors ${
-                              isOwned && isSelected ? "text-green-400" : ""
-                            }`}
-                          >
-                            {item.name}
-                          </h4>
+                          <div className="flex flex-col">
+                            <h4
+                              className={`font-bold text-lg transition-colors whitespace-normal break-words leading-tight ${
+                                isOwned && isSelected ? "text-blue-400" : ""
+                              }`}
+                            >
+                              {item.name}
+                            </h4>
+                            {item.benefit && (
+                              <span className="text-[10px] font-black text-blue-500/80 uppercase tracking-widest mt-0.5">
+                                {item.benefit}
+                              </span>
+                            )}
+                          </div>
                           {isOwned ? (
                             <div className="flex items-center gap-2">
                               {isSelected && (
@@ -495,7 +524,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
 
                     {isOwned ? (
                       <button
-                        onClick={() => togglePackSelection(item.id)}
+                        onClick={() => {
+                          playSound(SOUNDS.CLICK);
+                          togglePackSelection(item.id);
+                        }}
                         disabled={isSelected}
                         className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                           isSelected
@@ -508,7 +540,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                       </button>
                     ) : (
                       <button
-                        onClick={() => buyPack(item.id, item.cost)}
+                        onClick={() => {
+                          playSound(SOUNDS.CLICK);
+                          buyPack(item.id, item.cost);
+                        }}
                         disabled={!canAfford}
                         className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all transform translate-y-2 group-hover:translate-y-0 duration-300 flex items-center justify-center gap-2 ${
                           canAfford
@@ -530,6 +565,9 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                   const isOwned = purchasedPackIds.includes(item.id);
                   const isSelected = selectedPackIds.includes(item.id);
                   const canAfford = aura >= item.cost;
+                  const hasPrerequisite =
+                    purchasedPackIds.includes("two-video");
+                  const isLocked = !isOwned && !hasPrerequisite;
 
                   return (
                     <div
@@ -539,6 +577,8 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                           ? isSelected
                             ? "border-blue-500/50 shadow-[0_0_30px_rgba(59,130,246,0.2)]"
                             : "border-blue-900/20 grayscale-[0.5] opacity-80"
+                          : isLocked
+                          ? "border-neutral-800 opacity-60"
                           : "border-blue-900/20 hover:border-blue-500/40"
                       }`}
                     >
@@ -549,47 +589,70 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                               ? isSelected
                                 ? "bg-blue-500/20 border-blue-500/40 animate-pulse"
                                 : "bg-blue-900/10 border-blue-900/20"
+                              : isLocked
+                              ? "bg-neutral-900 border-neutral-800"
                               : "bg-neutral-900 border-blue-900/20"
                           }`}
                         >
-                          <div className="grid grid-cols-2 gap-0.5 p-1.5">
-                            <div
-                              className={`w-2 h-2 rounded-sm ${
-                                isOwned && isSelected
-                                  ? "bg-blue-400"
-                                  : "bg-neutral-700"
-                              }`}
-                            />
-                            <div
-                              className={`w-2 h-2 rounded-sm ${
-                                isOwned && isSelected
-                                  ? "bg-purple-400"
-                                  : "bg-neutral-700"
-                              }`}
-                            />
-                            <div
-                              className={`w-2 h-2 rounded-sm ${
-                                isOwned && isSelected
-                                  ? "bg-pink-400"
-                                  : "bg-neutral-700"
-                              }`}
-                            />
-                            <div
-                              className={`w-2 h-2 rounded-sm ${
-                                isOwned && isSelected
-                                  ? "bg-cyan-400"
-                                  : "bg-neutral-700"
-                              }`}
-                            />
-                          </div>
+                          {isLocked ? (
+                            <Lock className="text-neutral-700" size={24} />
+                          ) : (
+                            <div className="grid grid-cols-2 gap-0.5 p-1.5">
+                              <div
+                                className={`w-2 h-2 rounded-sm ${
+                                  isOwned && isSelected
+                                    ? "bg-blue-400"
+                                    : "bg-neutral-700"
+                                }`}
+                              />
+                              <div
+                                className={`w-2 h-2 rounded-sm ${
+                                  isOwned && isSelected
+                                    ? "bg-purple-400"
+                                    : "bg-neutral-700"
+                                }`}
+                              />
+                              <div
+                                className={`w-2 h-2 rounded-sm ${
+                                  isOwned && isSelected
+                                    ? "bg-pink-400"
+                                    : "bg-neutral-700"
+                                }`}
+                              />
+                              <div
+                                className={`w-2 h-2 rounded-sm ${
+                                  isOwned && isSelected
+                                    ? "bg-cyan-400"
+                                    : "bg-neutral-700"
+                                }`}
+                              />
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <h4 className="text-xl font-black tracking-tight text-white group-hover:text-blue-400 transition-colors origin-left">
-                              {item.name}
-                            </h4>
-                            {!isOwned && (
+                            <div className="flex flex-col">
+                              <h4
+                                className={`text-xl font-black tracking-tight group-hover:text-blue-400 transition-colors origin-left ${
+                                  isLocked ? "text-neutral-600" : "text-white"
+                                }`}
+                              >
+                                {item.name}
+                              </h4>
+                              {item.benefit && (
+                                <span
+                                  className={`text-[10px] font-black uppercase tracking-widest mt-0.5 ${
+                                    isLocked
+                                      ? "text-neutral-700"
+                                      : "text-blue-400"
+                                  }`}
+                                >
+                                  {item.benefit}
+                                </span>
+                              )}
+                            </div>
+                            {!isOwned && !isLocked && (
                               <div
                                 className={`flex items-center gap-2 font-mono text-lg font-black ${
                                   canAfford
@@ -609,15 +672,24 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                               </div>
                             )}
                           </div>
-                          <p className="text-sm text-neutral-400 font-medium leading-relaxed">
-                            {item.description}
+                          <p
+                            className={`text-sm font-medium leading-relaxed ${
+                              isLocked ? "text-neutral-700" : "text-neutral-400"
+                            }`}
+                          >
+                            {isLocked
+                              ? "Requires 'Double Vision' upgrade to unlock."
+                              : item.description}
                           </p>
                         </div>
 
                         <div className="md:w-56">
                           {isOwned ? (
                             <button
-                              onClick={() => togglePackSelection(item.id)}
+                              onClick={() => {
+                                playSound(SOUNDS.CLICK);
+                                togglePackSelection(item.id);
+                              }}
                               disabled={isSelected}
                               className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                                 isSelected
@@ -628,9 +700,17 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                               <Power size={14} />
                               {isSelected ? "Currently Active" : "Go Full iPad"}
                             </button>
+                          ) : isLocked ? (
+                            <div className="w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest border border-neutral-800 text-neutral-700 flex items-center justify-center gap-2 bg-neutral-900/50">
+                              <Lock size={14} />
+                              Locked
+                            </div>
                           ) : (
                             <button
-                              onClick={() => buyPack(item.id, item.cost)}
+                              onClick={() => {
+                                playSound(SOUNDS.CLICK);
+                                buyPack(item.id, item.cost);
+                              }}
                               disabled={!canAfford}
                               className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                                 canAfford

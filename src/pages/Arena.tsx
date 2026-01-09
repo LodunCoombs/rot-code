@@ -13,6 +13,8 @@ import {
   ShoppingCart,
   RotateCcw,
   AlertTriangle,
+  Search,
+  X,
 } from "lucide-react";
 import { useStore } from "../store/useStore";
 import { CodeEditor } from "../components/CodeEditor";
@@ -39,6 +41,7 @@ export const Arena: React.FC = () => {
     setFontSize,
     videoUrls,
     increaseAura,
+    purchasedPackIds,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -65,6 +68,7 @@ export const Arena: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [auraDelta, setAuraDelta] = useState<number | null>(null);
   const [showAuraDelta, setShowAuraDelta] = useState(false);
   const prevAuraRef = useRef(aura);
@@ -96,16 +100,32 @@ export const Arena: React.FC = () => {
     }
   }, [aura]);
 
-  // Passive Aura income: +1 per video every 5 seconds
+  // Passive Aura income: base pack income * permanent video multiplier
   useEffect(() => {
+    const intervalTime = purchasedPackIds.includes("gigachad") ? 2500 : 5000;
+
     const interval = setInterval(() => {
-      const income = videoUrls.length;
-      if (income > 0) {
-        increaseAura(income);
+      let baseIncome = 0;
+      if (purchasedPackIds.includes("gamers-brainrot")) baseIncome += 5;
+      if (purchasedPackIds.includes("cat-memes")) baseIncome += 10;
+      if (purchasedPackIds.includes("ai-chaos")) baseIncome += 20;
+
+      // Permanent multiplier based on highest video slot purchased
+      let videoMultiplier = 1;
+      if (purchasedPackIds.includes("four-video")) {
+        videoMultiplier = 4;
+      } else if (purchasedPackIds.includes("two-video")) {
+        videoMultiplier = 2;
       }
-    }, 5000);
+
+      const totalIncome = baseIncome * videoMultiplier;
+
+      if (totalIncome > 0) {
+        increaseAura(totalIncome);
+      }
+    }, intervalTime);
     return () => clearInterval(interval);
-  }, [videoUrls.length, increaseAura]);
+  }, [purchasedPackIds, increaseAura]);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -163,15 +183,21 @@ export const Arena: React.FC = () => {
     setActiveTab("results");
 
     const difficultyAuraMap = {
-      "Low Aura": 1000,
-      "Mid Aura": 2000,
-      "High Aura": 3000,
-      "Gigachad Aura": 5000,
+      "Low Aura": 10000,
+      "Mid Aura": 20000,
+      "High Aura": 30000,
+      "Gigachad Aura": 50000,
     };
-    const rewardAmount =
+    const baseReward =
       difficultyAuraMap[
         currentProblem.difficulty as keyof typeof difficultyAuraMap
-      ] || 1000;
+      ] || 10000;
+
+    let rewardMultiplier = 1.0;
+    if (purchasedPackIds.includes("oddly-satisfying")) rewardMultiplier += 0.1;
+    if (purchasedPackIds.includes("meme-vault")) rewardMultiplier += 0.2;
+
+    const rewardAmount = Math.floor(baseReward * rewardMultiplier);
 
     const funcNameMatch = currentProblem.defaultCode.match(/function\s+(\w+)/);
     const funcName = funcNameMatch ? funcNameMatch[1] : "";
@@ -186,9 +212,9 @@ export const Arena: React.FC = () => {
 
     const timeoutId = setTimeout(() => {
       worker.terminate();
-      decreaseAura(100);
+      decreaseAura(1000);
       playSound(SOUNDS.WRONG);
-      const failureMessage = "ERROR: Execution Timed Out (2s). -100 AURA";
+      const failureMessage = "ERROR: Execution Timed Out (2s). -1,000 AURA";
       setTestResult({
         success: false,
         message: failureMessage,
@@ -252,10 +278,10 @@ export const Arena: React.FC = () => {
         });
       } else {
         playSound(SOUNDS.WRONG);
-        decreaseAura(100);
+        decreaseAura(1000);
         const failureMessage = error
-          ? `Error: ${error}. -100 AURA`
-          : `Wrong Answer. -100 AURA`;
+          ? `Error: ${error}. -1,000 AURA`
+          : `Wrong Answer. -1,000 AURA`;
 
         setTestResult({
           success: false,
@@ -271,8 +297,8 @@ export const Arena: React.FC = () => {
       clearTimeout(timeoutId);
       worker.terminate();
       playSound(SOUNDS.WRONG);
-      decreaseAura(100);
-      const failureMessage = `Worker Error: ${err.message}. -100 AURA`;
+      decreaseAura(1000);
+      const failureMessage = `Worker Error: ${err.message}. -1,000 AURA`;
       setTestResult({
         success: false,
         message: failureMessage,
@@ -291,6 +317,14 @@ export const Arena: React.FC = () => {
     setUserSolution(currentProblem.id, currentProblem.defaultCode);
     setIsResetModalOpen(false);
   };
+
+  const filteredProblems = useMemo(() => {
+    return PROBLEMS.filter(
+      (p) =>
+        p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.difficulty.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [searchQuery]);
 
   return (
     <div className="h-screen w-screen bg-neutral-900 text-white flex overflow-hidden font-sans">
@@ -328,55 +362,103 @@ export const Arena: React.FC = () => {
 
         <div className="flex-1 overflow-y-auto py-4">
           {isSidebarOpen && (
-            <div className="px-4 mb-4 text-xs font-bold text-neutral-500 uppercase tracking-widest">
-              Problems ({completedProblemIds.length}/{PROBLEMS.length})
-            </div>
-          )}
-          <div className="flex flex-col gap-1 px-2">
-            {PROBLEMS.map((p) => {
-              const isCompleted = completedProblemIds.includes(p.id);
-              const isActive = currentProblem.id === p.id;
-              const colors = getDifficultyColor(p.difficulty);
+            <>
+              <div className="px-4 mb-4 text-xs font-bold text-neutral-500 uppercase tracking-widest flex justify-between items-center">
+                <span>
+                  Problems ({completedProblemIds.length}/{PROBLEMS.length})
+                </span>
+              </div>
 
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    playSound(SOUNDS.CLICK);
-                    setCurrentProblem(p.id);
-                  }}
-                  className={`group flex items-center p-3 rounded-xl transition-all cursor-pointer ${
-                    isSidebarOpen ? "gap-3" : "justify-center"
-                  } ${
-                    isActive
-                      ? `${colors.lightBg} ${colors.lightText} border ${colors.border}`
-                      : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
-                  }`}
-                >
-                  <div
-                    className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-all ${
-                      isCompleted
-                        ? `${colors.dimBg} ${colors.text}`
-                        : isActive
-                        ? `${colors.bg} text-black`
-                        : `${colors.lightBg} ${colors.lightText} opacity-40 group-hover:opacity-100`
+              {/* Search Bar */}
+              <div className="px-4 mb-4">
+                <div className="relative group">
+                  <Search
+                    size={14}
+                    className={`absolute left-3 top-1/2 -translate-y-1/2 transition-colors ${
+                      searchQuery
+                        ? "text-green-500"
+                        : "text-neutral-600 group-hover:text-neutral-400"
                     }`}
-                  >
-                    {isCompleted ? <Trophy size={16} /> : p.title.charAt(0)}
-                  </div>
-                  {isSidebarOpen && (
-                    <div className="flex-1 text-left min-w-0">
-                      <div className="text-sm font-bold whitespace-normal break-words leading-tight">
-                        {p.title}
-                      </div>
-                      <div className="text-[10px] opacity-50 font-mono">
-                        {p.difficulty}
-                      </div>
-                    </div>
+                  />
+                  <input
+                    type="text"
+                    placeholder="Search problems..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-neutral-900/50 border border-neutral-800 rounded-xl py-2 pl-9 pr-8 text-xs focus:outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 transition-all placeholder:text-neutral-700"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-neutral-800 rounded-md text-neutral-500 hover:text-neutral-300 transition-colors"
+                    >
+                      <X size={12} />
+                    </button>
                   )}
-                </button>
-              );
-            })}
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="flex flex-col gap-1 px-2">
+            {filteredProblems.length > 0
+              ? filteredProblems.map((p) => {
+                  const isCompleted = completedProblemIds.includes(p.id);
+                  const isActive = currentProblem.id === p.id;
+                  const colors = getDifficultyColor(p.difficulty);
+
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => {
+                        playSound(SOUNDS.CLICK);
+                        setCurrentProblem(p.id);
+                      }}
+                      className={`group flex items-center p-3 rounded-xl transition-all cursor-pointer ${
+                        isSidebarOpen ? "gap-3" : "justify-center"
+                      } ${
+                        isActive
+                          ? `${colors.lightBg} ${colors.lightText} border ${colors.border}`
+                          : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
+                      }`}
+                    >
+                      <div
+                        className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-all ${
+                          isCompleted
+                            ? `${colors.dimBg} ${colors.text}`
+                            : isActive
+                            ? `${colors.bg} text-black`
+                            : `${colors.lightBg} ${colors.lightText} opacity-40 group-hover:opacity-100`
+                        }`}
+                      >
+                        {isCompleted ? <Trophy size={16} /> : p.title.charAt(0)}
+                      </div>
+                      {isSidebarOpen && (
+                        <div className="flex-1 text-left min-w-0">
+                          <div className="text-sm font-bold whitespace-normal break-words leading-tight">
+                            {p.title}
+                          </div>
+                          <div className="text-[10px] opacity-50 font-mono">
+                            {p.difficulty}
+                          </div>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })
+              : isSidebarOpen && (
+                  <div className="px-4 py-8 text-center">
+                    <div className="w-12 h-12 bg-neutral-900 rounded-2xl flex items-center justify-center mx-auto mb-3 text-neutral-700">
+                      <Search size={20} />
+                    </div>
+                    <p className="text-xs font-bold text-neutral-600 uppercase tracking-widest">
+                      No brain rot found
+                    </p>
+                    <p className="text-[10px] text-neutral-700 mt-1">
+                      Try a different keyword
+                    </p>
+                  </div>
+                )}
           </div>
         </div>
       </div>
