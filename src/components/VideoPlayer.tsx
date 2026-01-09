@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, memo } from "react";
 import { RefreshCw, Volume2, VolumeX } from "lucide-react";
 import { useStore } from "../store/useStore";
+import { playSound, SOUNDS } from "../utils/sounds";
 
 declare global {
   interface Window {
@@ -314,7 +315,10 @@ export const VideoPlayer: React.FC = () => {
       </div>
 
       <button
-        onClick={randomizeVideo}
+        onClick={() => {
+          playSound(SOUNDS.CLICK);
+          randomizeVideo();
+        }}
         className={`absolute bottom-4 right-4 z-20 p-2 rounded-full backdrop-blur-md transition-all border shadow-lg cursor-pointer ${
           shouldPulse
             ? "animate-pulse bg-black border-white text-white"

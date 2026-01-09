@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useStore } from "../store/useStore";
 import { SHOP_ITEMS } from "../data/shopItems";
+import { playSound, SOUNDS } from "../utils/sounds";
 
 interface ShopProps {
   isOpen: boolean;
@@ -111,7 +112,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
               )}
             </div>
             <button
-              onClick={onClose}
+              onClick={() => {
+                playSound(SOUNDS.CLICK);
+                onClose();
+              }}
               className="p-3 hover:bg-neutral-800 rounded-2xl text-neutral-400 transition-colors cursor-pointer"
             >
               <X size={24} />
@@ -227,7 +231,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
 
                     {isOwned ? (
                       <button
-                        onClick={() => togglePackSelection(item.id)}
+                        onClick={() => {
+                          playSound(SOUNDS.CLICK);
+                          togglePackSelection(item.id);
+                        }}
                         disabled={!canDeselect}
                         className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                           isSelected
@@ -246,7 +253,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                       </button>
                     ) : (
                       <button
-                        onClick={() => buyPack(item.id, item.cost)}
+                        onClick={() => {
+                          playSound(SOUNDS.CLICK);
+                          buyPack(item.id, item.cost);
+                        }}
                         disabled={!canAfford}
                         className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all transform translate-y-2 group-hover:translate-y-0 duration-300 flex items-center justify-center gap-2 ${
                           canAfford
@@ -336,7 +346,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                         <div className="md:w-56">
                           {isOwned ? (
                             <button
-                              onClick={() => togglePackSelection(item.id)}
+                              onClick={() => {
+                                playSound(SOUNDS.CLICK);
+                                togglePackSelection(item.id);
+                              }}
                               disabled={!canDeselect}
                               className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                                 isSelected
@@ -355,7 +368,10 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                             </button>
                           ) : (
                             <button
-                              onClick={() => buyPack(item.id, item.cost)}
+                              onClick={() => {
+                                playSound(SOUNDS.CLICK);
+                                buyPack(item.id, item.cost);
+                              }}
                               disabled={!canAfford}
                               className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                                 canAfford

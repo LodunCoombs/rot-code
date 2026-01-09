@@ -19,6 +19,8 @@ import { CodeEditor } from "../components/CodeEditor";
 import { VideoPlayer } from "../components/VideoPlayer";
 import { Shop } from "../components/Shop";
 import { PROBLEMS } from "../data/problems";
+import { playSound, SOUNDS } from "../utils/sounds";
+import confetti from "canvas-confetti";
 
 export const Arena: React.FC = () => {
   const {
@@ -172,6 +174,7 @@ export const Arena: React.FC = () => {
     const timeoutId = setTimeout(() => {
       worker.terminate();
       decreaseAura(100);
+      playSound(SOUNDS.WRONG);
       const failureMessage = "ERROR: Execution Timed Out (2s). -100 AURA";
       setTestResult({
         success: false,
@@ -194,6 +197,35 @@ export const Arena: React.FC = () => {
       setLogs(workerLogs);
 
       if (success) {
+        playSound(SOUNDS.CORRECT);
+
+        const duration = 1.5 * 1000;
+        const end = Date.now() + duration;
+        const colors = ["#22c55e", "#10b981", "#ffffff"];
+
+        (function frame() {
+          confetti({
+            particleCount: 5,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0, y: 0.6 },
+            colors: colors,
+            startVelocity: 100,
+          });
+          confetti({
+            particleCount: 5,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1, y: 0.6 },
+            colors: colors,
+            startVelocity: 100,
+          });
+
+          if (Date.now() < end) {
+            requestAnimationFrame(frame);
+          }
+        })();
+
         const firstTime = markProblemComplete(currentProblem.id, rewardAmount);
         const successMessage = firstTime
           ? `ACCEPTED! +${rewardAmount.toLocaleString()} AURA`
@@ -206,6 +238,7 @@ export const Arena: React.FC = () => {
           totalCount,
         });
       } else {
+        playSound(SOUNDS.WRONG);
         decreaseAura(100);
         const failureMessage = error
           ? `Error: ${error}. -100 AURA`
@@ -224,6 +257,7 @@ export const Arena: React.FC = () => {
     worker.onerror = (err) => {
       clearTimeout(timeoutId);
       worker.terminate();
+      playSound(SOUNDS.WRONG);
       decreaseAura(100);
       const failureMessage = `Worker Error: ${err.message}. -100 AURA`;
       setTestResult({
@@ -269,7 +303,10 @@ export const Arena: React.FC = () => {
             </div>
           )}
           <button
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            onClick={() => {
+              playSound(SOUNDS.CLICK);
+              setIsSidebarOpen(!isSidebarOpen);
+            }}
             className="p-2 hover:bg-neutral-800 rounded-lg text-neutral-400 transition-colors cursor-pointer"
           >
             <LayoutList size={20} />
@@ -291,7 +328,10 @@ export const Arena: React.FC = () => {
               return (
                 <button
                   key={p.id}
-                  onClick={() => setCurrentProblem(p.id)}
+                  onClick={() => {
+                    playSound(SOUNDS.CLICK);
+                    setCurrentProblem(p.id);
+                  }}
                   className={`group flex items-center p-3 rounded-xl transition-all cursor-pointer ${
                     isSidebarOpen ? "gap-3" : "justify-center"
                   } ${
@@ -385,7 +425,10 @@ export const Arena: React.FC = () => {
                 )}
               </div>
               <button
-                onClick={() => setIsShopOpen(true)}
+                onClick={() => {
+                  playSound(SOUNDS.CLICK);
+                  setIsShopOpen(true);
+                }}
                 className="flex items-center gap-2.5 bg-gradient-to-r from-green-400 to-emerald-600 hover:from-green-300 hover:to-emerald-500 text-black px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-[0_0_25px_rgba(34,197,94,0.3)] hover:shadow-[0_0_35px_rgba(34,197,94,0.5)] hover:scale-105 active:scale-95 cursor-pointer border border-green-300/20 group/shop"
               >
                 <ShoppingCart
@@ -453,7 +496,10 @@ export const Arena: React.FC = () => {
           <div className="h-1/3 border-t border-neutral-800 flex flex-col bg-neutral-900/50">
             <div className="flex border-b border-neutral-800 px-4">
               <button
-                onClick={() => setActiveTab("results")}
+                onClick={() => {
+                  playSound(SOUNDS.CLICK);
+                  setActiveTab("results");
+                }}
                 className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 cursor-pointer ${
                   activeTab === "results"
                     ? "border-green-500 text-green-500"
@@ -463,7 +509,10 @@ export const Arena: React.FC = () => {
                 Results
               </button>
               <button
-                onClick={() => setActiveTab("console")}
+                onClick={() => {
+                  playSound(SOUNDS.CLICK);
+                  setActiveTab("console");
+                }}
                 className={`px-6 py-3 text-xs font-bold uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2 cursor-pointer ${
                   activeTab === "console"
                     ? "border-green-500 text-green-500"
@@ -621,7 +670,10 @@ export const Arena: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={() => setIsResetModalOpen(true)}
+                  onClick={() => {
+                    playSound(SOUNDS.CLICK);
+                    setIsResetModalOpen(true);
+                  }}
                   className="flex items-center gap-2 text-[10px] font-bold px-3 py-2 rounded-lg border bg-neutral-800/50 border-neutral-700/50 text-neutral-500 hover:text-red-400 hover:border-red-500/50 transition-all uppercase tracking-wider cursor-pointer"
                   title="Reset to Starter Code"
                 >
@@ -631,7 +683,10 @@ export const Arena: React.FC = () => {
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={handleRunCode}
+                  onClick={() => {
+                    playSound(SOUNDS.CLICK);
+                    handleRunCode();
+                  }}
                   className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-black uppercase tracking-tighter flex items-center gap-3 transition-all active:scale-95 shadow-[0_0_30px_rgba(22,163,74,0.3)] hover:shadow-[0_0_40px_rgba(22,163,74,0.5)] cursor-pointer"
                 >
                   <Play size={20} fill="currentColor" />
