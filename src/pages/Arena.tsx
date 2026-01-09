@@ -37,6 +37,8 @@ export const Arena: React.FC = () => {
     setUserSolution,
     fontSize,
     setFontSize,
+    videoUrls,
+    increaseAura,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -93,6 +95,17 @@ export const Arena: React.FC = () => {
       prevAuraRef.current = aura;
     }
   }, [aura]);
+
+  // Passive Aura income: +1 per video every 5 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const income = videoUrls.length;
+      if (income > 0) {
+        increaseAura(income);
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [videoUrls.length, increaseAura]);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
