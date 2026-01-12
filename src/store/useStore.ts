@@ -22,6 +22,7 @@ const getRandomStartTime = (video: Video): number => {
 
 interface AppState {
   aura: number;
+  lifetimeAura: number;
   completedProblemIds: string[];
   currentProblemId: string | null;
   userSolutions: Record<string, string>;
@@ -56,11 +57,16 @@ export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       aura: 0,
+      lifetimeAura: 0,
       completedProblemIds: [],
       currentProblemId: DEFAULT_PROBLEM_ID,
       userSolutions: {},
 
-      increaseAura: (amount) => set((state) => ({ aura: state.aura + amount })),
+      increaseAura: (amount) =>
+        set((state) => ({
+          aura: state.aura + amount,
+          lifetimeAura: state.lifetimeAura + amount,
+        })),
       decreaseAura: (amount) =>
         set((state) => ({ aura: Math.max(0, state.aura - amount) })),
 
@@ -249,12 +255,17 @@ export const useStore = create<AppState>()(
         }
       },
 
-      setAura: (amount) => set({ aura: amount }),
+      setAura: (amount) =>
+        set((state) => ({
+          aura: amount,
+          lifetimeAura: Math.max(state.lifetimeAura, amount),
+        })),
     }),
     {
       name: "rotcode-storage",
       partialize: (state) => ({
         aura: state.aura,
+        lifetimeAura: state.lifetimeAura,
         completedProblemIds: state.completedProblemIds,
         currentProblemId: state.currentProblemId,
         isVimMode: state.isVimMode,

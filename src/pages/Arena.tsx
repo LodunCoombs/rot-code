@@ -39,7 +39,6 @@ export const Arena: React.FC = () => {
     setUserSolution,
     fontSize,
     setFontSize,
-    videoUrls,
     increaseAura,
     purchasedPackIds,
   } = useStore();
@@ -75,7 +74,6 @@ export const Arena: React.FC = () => {
 
   // Reset code when problem changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCode(userSolutions[currentProblem.id] || currentProblem.defaultCode);
     setTestResult(null);
     setLogs([]);

@@ -11,6 +11,6 @@ export const SOUNDS = {
 
 export const playSound = (url: string) => {
   const audio = new Audio(url);
-  audio.volume = 0.4;
+  audio.volume = 0.6;
   audio.play().catch((err) => console.error("Error playing sound:", err));
 };
