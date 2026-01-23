@@ -6,7 +6,6 @@ import {
   Zap,
   Check,
   Lock,
-  Power,
   Crown,
   Sparkles,
   Layout,
@@ -19,6 +18,54 @@ interface ShopProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+const ToggleSlider: React.FC<{
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  activeColor?: string;
+  label?: string;
+}> = ({ checked, onChange, disabled, activeColor = "bg-green-500", label }) => {
+  return (
+    <div className="flex items-center gap-3">
+      {label && (
+        <span
+          className={`text-[10px] font-black uppercase tracking-widest ${
+            disabled
+              ? "text-neutral-700"
+              : checked
+              ? "text-white"
+              : "text-neutral-500"
+          }`}
+        >
+          {label}
+        </span>
+      )}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!disabled) onChange();
+        }}
+        className={`relative inline-flex h-6 w-12 items-center rounded-full transition-all duration-300 focus:outline-none border ${
+          disabled
+            ? "opacity-40 cursor-not-allowed border-neutral-800"
+            : "cursor-pointer hover:scale-105 active:scale-95"
+        } ${
+          checked
+            ? `${activeColor} border-white/20 shadow-[0_0_15px_rgba(34,197,94,0.3)]`
+            : "bg-neutral-950 border-neutral-800"
+        }`}
+        disabled={disabled}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-lg transition-all duration-300 ease-in-out ${
+            checked ? "translate-x-7" : "translate-x-1"
+          }`}
+        />
+      </button>
+    </div>
+  );
+};
 
 export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
   const {
@@ -236,23 +283,15 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                           </div>
 
                           {isOwned && (
-                            <button
-                              onClick={() => {
+                            <ToggleSlider
+                              checked={isSelected}
+                              onChange={() => {
                                 playSound(SOUNDS.CLICK);
                                 togglePackSelection(item.id);
                               }}
                               disabled={!canDeselect}
-                              className={`p-2 rounded-xl border transition-all cursor-pointer ${
-                                isSelected
-                                  ? "bg-green-500/20 border-green-500/30 text-green-400 shadow-[0_0_10px_rgba(34,197,94,0.2)]"
-                                  : "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400"
-                              }`}
-                              title={
-                                isSelected ? "Disable Pack" : "Enable Pack"
-                              }
-                            >
-                              <Power size={16} />
-                            </button>
+                              label={isSelected ? "Enabled" : "Disabled"}
+                            />
                           )}
                         </div>
 
@@ -413,27 +452,27 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
 
                             <div className="md:w-56">
                               {isOwned ? (
-                                <button
-                                  onClick={() => {
-                                    playSound(SOUNDS.CLICK);
-                                    togglePackSelection(item.id);
-                                  }}
-                                  disabled={!canDeselect}
-                                  className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
-                                    isSelected
-                                      ? canDeselect
-                                        ? "bg-purple-600/20 text-purple-400 hover:bg-red-500/20 hover:text-red-400 border border-purple-500/30 hover:border-red-500/30 cursor-pointer"
-                                        : "bg-neutral-800 text-neutral-600 cursor-not-allowed border border-neutral-700"
-                                      : "bg-neutral-800 text-neutral-400 hover:bg-purple-600/20 hover:text-purple-400 border border-neutral-700 hover:border-purple-500/30 cursor-pointer"
-                                  }`}
-                                >
-                                  <Power size={14} />
-                                  {isSelected
-                                    ? canDeselect
-                                      ? "Disable Elite"
-                                      : "Active Elite"
-                                    : "Enable Elite"}
-                                </button>
+                                <div className="flex flex-col items-center gap-3">
+                                  <ToggleSlider
+                                    checked={isSelected}
+                                    onChange={() => {
+                                      playSound(SOUNDS.CLICK);
+                                      togglePackSelection(item.id);
+                                    }}
+                                    disabled={!canDeselect}
+                                    activeColor="bg-purple-500"
+                                    label={
+                                      isSelected
+                                        ? "Gigachad Active"
+                                        : "Gigachad Inactive"
+                                    }
+                                  />
+                                  {!canDeselect && (
+                                    <span className="text-[9px] font-black text-purple-500/50 uppercase tracking-widest">
+                                      Cannot deactivate last pack
+                                    </span>
+                                  )}
+                                </div>
                               ) : (
                                 <button
                                   onClick={() => {
@@ -560,23 +599,33 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                         </div>
 
                         {isOwned ? (
-                          <button
-                            onClick={() => {
-                              playSound(SOUNDS.CLICK);
-                              togglePackSelection(item.id);
-                            }}
-                            disabled={isSelected}
-                            className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
-                              isSelected
-                                ? "bg-neutral-800 text-neutral-600 cursor-not-allowed border border-neutral-700"
-                                : "bg-neutral-800 text-neutral-400 hover:bg-green-500/10 hover:text-green-500 border border-neutral-700 hover:border-green-500/20 cursor-pointer"
-                            }`}
-                          >
-                            <Power size={14} />
-                            {isSelected
-                              ? "Currently Active"
-                              : "Activate Feature"}
-                          </button>
+                          <div className="mt-4 pt-4 border-t border-neutral-800 flex flex-col items-center gap-2">
+                            <ToggleSlider
+                              checked={isSelected}
+                              onChange={() => {
+                                playSound(SOUNDS.CLICK);
+                                togglePackSelection(item.id);
+                              }}
+                              disabled={
+                                isSelected &&
+                                (item.id === "single-video" ||
+                                  item.id === "two-video")
+                              }
+                              activeColor="bg-blue-500"
+                              label={
+                                isSelected
+                                  ? "Feature Active"
+                                  : "Feature Disabled"
+                              }
+                            />
+                            {isSelected &&
+                              (item.id === "single-video" ||
+                                item.id === "two-video") && (
+                                <span className="text-[9px] font-black text-blue-500/50 uppercase tracking-widest">
+                                  Cannot deactivate mode
+                                </span>
+                              )}
+                          </div>
                         ) : (
                           <button
                             onClick={() => {
@@ -720,23 +769,27 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
 
                             <div className="md:w-56">
                               {isOwned ? (
-                                <button
-                                  onClick={() => {
-                                    playSound(SOUNDS.CLICK);
-                                    togglePackSelection(item.id);
-                                  }}
-                                  disabled={isSelected}
-                                  className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
-                                    isSelected
-                                      ? "bg-blue-600/20 text-blue-400 border border-blue-500/30 cursor-not-allowed"
-                                      : "bg-neutral-800 text-neutral-400 hover:bg-blue-600/20 hover:text-blue-400 border border-neutral-700 hover:border-blue-500/30 cursor-pointer"
-                                  }`}
-                                >
-                                  <Power size={14} />
-                                  {isSelected
-                                    ? "Currently Active"
-                                    : "Go Full iPad"}
-                                </button>
+                                <div className="flex flex-col items-center gap-3">
+                                  <ToggleSlider
+                                    checked={isSelected}
+                                    onChange={() => {
+                                      playSound(SOUNDS.CLICK);
+                                      togglePackSelection(item.id);
+                                    }}
+                                    disabled={isSelected}
+                                    activeColor="bg-blue-500"
+                                    label={
+                                      isSelected
+                                        ? "Max Stim Active"
+                                        : "Enable Max Stim"
+                                    }
+                                  />
+                                  {isSelected && (
+                                    <span className="text-[9px] font-black text-blue-500/50 uppercase tracking-widest">
+                                      Cannot deactivate mode
+                                    </span>
+                                  )}
+                                </div>
                               ) : isLocked ? (
                                 <div className="w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest border border-neutral-800 text-neutral-700 flex items-center justify-center gap-2 bg-neutral-900/50">
                                   <Lock size={14} />

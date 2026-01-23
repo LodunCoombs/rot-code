@@ -33,7 +33,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "gamers-brainrot",
-    name: "Gamer's Brainrot",
+    name: "Gamer Brainrot",
     description: "Intense and satisfying gameplay clips to rot your brain.",
     cost: 10000,
     icon: <Gamepad2 className="w-6 h-6" />,
