@@ -44,11 +44,16 @@ interface AppState {
   mutedVideos: Record<number, boolean>;
   purchasedPackIds: string[];
   selectedPackIds: string[];
+  itemLevels: Record<string, number>;
+  getItemLevel: (id: string) => number;
+  getItemCost: (id: string) => number;
+  increaseItemLevel: (id: string) => void;
+  getAPS: () => number;
   setVideoCount: (count: number) => void;
   toggleMute: (index: number) => void;
   randomizeVideo: () => void;
   randomizeSingleVideo: (index: number) => void;
-  buyPack: (packId: string, cost: number) => boolean;
+  buyPack: (packId: string) => boolean;
   togglePackSelection: (packId: string) => void;
   setAura: (amount: number) => void;
 }
@@ -98,6 +103,70 @@ export const useStore = create<AppState>()(
       mutedVideos: {},
       purchasedPackIds: ["classic-slop", "single-video"],
       selectedPackIds: ["classic-slop", "single-video"],
+      itemLevels: {},
+
+      getItemLevel: (id) => {
+        const { itemLevels, purchasedPackIds } = get();
+        if (itemLevels[id] !== undefined) return itemLevels[id];
+        if (id === "classic-slop" || id === "single-video") return 1;
+        if (purchasedPackIds.includes(id)) return 1;
+        return 0;
+      },
+
+      getItemCost: (id) => {
+        const item = SHOP_ITEMS.find((i) => i.id === id);
+        if (!item) return 0;
+        const level = get().getItemLevel(id);
+        // Cost = BaseCost * (1.25 ^ level)
+        return Math.floor(item.cost * Math.pow(1.25, level));
+      },
+
+      increaseItemLevel: (id) => {
+        const currentLevel = get().getItemLevel(id);
+        set((state) => ({
+          itemLevels: {
+            ...state.itemLevels,
+            [id]: currentLevel + 1,
+          },
+        }));
+      },
+
+      getAPS: () => {
+        const { getItemLevel, purchasedPackIds } = get();
+        let basePassive = 0;
+        let passiveMultiplier = 1.0;
+        let finalMultiplier = 1.0;
+
+        SHOP_ITEMS.forEach((item) => {
+          const level = getItemLevel(item.id);
+          if (level > 0) {
+            if (item.type === "PASSIVE") {
+              basePassive += (item.baseBenefitValue || 0) * level;
+            } else if (item.type === "PASSIVE_MULT") {
+              passiveMultiplier += (item.baseBenefitValue || 0) * level;
+            } else if (item.type === "FINAL_MULT") {
+              finalMultiplier *= (item.baseBenefitValue || 1) * level;
+            }
+          }
+        });
+
+        let videoMultiplier = 1;
+        if (purchasedPackIds.includes("four-video")) {
+          videoMultiplier = 4;
+        } else if (purchasedPackIds.includes("two-video")) {
+          videoMultiplier = 2;
+        }
+
+        const intervalTime = purchasedPackIds.includes("gigachad") ? 2.5 : 5.0;
+        return (
+          (basePassive *
+            passiveMultiplier *
+            videoMultiplier *
+            finalMultiplier) /
+          intervalTime
+        );
+      },
+
       setVideoCount: (count) => {
         set({ videoCount: count });
         get().randomizeVideo();
@@ -154,30 +223,42 @@ export const useStore = create<AppState>()(
         set({ videoUrls: newUrls, videoStartTimes: newStartTimes });
       },
 
-      buyPack: (packId, cost) => {
-        const { aura, purchasedPackIds, decreaseAura, togglePackSelection } =
-          get();
-        if (aura >= cost && !purchasedPackIds.includes(packId)) {
+      buyPack: (packId) => {
+        const {
+          aura,
+          purchasedPackIds,
+          decreaseAura,
+          togglePackSelection,
+          getItemCost,
+          increaseItemLevel,
+        } = get();
+        const cost = getItemCost(packId);
+
+        if (aura >= cost) {
           decreaseAura(cost);
-          set({
-            purchasedPackIds: [...purchasedPackIds, packId],
-          });
+          const alreadyOwned = purchasedPackIds.includes(packId);
 
-          // If it's a video mode feature, use togglePackSelection to handle exclusivity
-          if (
-            packId === "single-video" ||
-            packId === "two-video" ||
-            packId === "four-video"
-          ) {
-            togglePackSelection(packId);
+          if (!alreadyOwned) {
+            set((state) => ({
+              purchasedPackIds: [...state.purchasedPackIds, packId],
+            }));
+
+            // If it's a video mode feature, use togglePackSelection to handle exclusivity
+            if (
+              packId === "single-video" ||
+              packId === "two-video" ||
+              packId === "four-video"
+            ) {
+              togglePackSelection(packId);
+            } else {
+              set((state) => ({
+                selectedPackIds: [...state.selectedPackIds, packId],
+              }));
+              get().randomizeVideo();
+            }
           } else {
-            const { selectedPackIds } = get();
-            set({
-              selectedPackIds: [...selectedPackIds, packId],
-            });
-            get().randomizeVideo();
+            increaseItemLevel(packId);
           }
-
           return true;
         }
         return false;
@@ -274,6 +355,7 @@ export const useStore = create<AppState>()(
         videoCount: state.videoCount,
         purchasedPackIds: state.purchasedPackIds,
         selectedPackIds: state.selectedPackIds,
+        itemLevels: state.itemLevels,
       }),
     }
   )

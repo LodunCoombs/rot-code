@@ -21,6 +21,7 @@ import { CodeEditor } from "../components/CodeEditor";
 import { VideoPlayer } from "../components/VideoPlayer";
 import { Shop } from "../components/Shop";
 import { PROBLEMS } from "../data/problems";
+import { SHOP_ITEMS } from "../data/shopItems";
 import { playSound, SOUNDS } from "../utils/sounds";
 import confetti from "canvas-confetti";
 
@@ -41,6 +42,8 @@ export const Arena: React.FC = () => {
     setFontSize,
     increaseAura,
     purchasedPackIds,
+    getItemLevel,
+    getAPS,
   } = useStore();
 
   const currentProblem = useMemo(
@@ -98,32 +101,21 @@ export const Arena: React.FC = () => {
     }
   }, [aura]);
 
-  // Passive Aura income: base pack income * permanent video multiplier
+  // Passive Aura income
+  const isGigachadPurchased = purchasedPackIds.includes("gigachad");
+  const intervalTime = isGigachadPurchased ? 2500 : 5000;
+
   useEffect(() => {
-    const intervalTime = purchasedPackIds.includes("gigachad") ? 2500 : 5000;
-
     const interval = setInterval(() => {
-      let baseIncome = 0;
-      if (purchasedPackIds.includes("gamers-brainrot")) baseIncome += 5;
-      if (purchasedPackIds.includes("cat-memes")) baseIncome += 10;
-      if (purchasedPackIds.includes("ai-chaos")) baseIncome += 20;
-
-      // Permanent multiplier based on highest video slot purchased
-      let videoMultiplier = 1;
-      if (purchasedPackIds.includes("four-video")) {
-        videoMultiplier = 4;
-      } else if (purchasedPackIds.includes("two-video")) {
-        videoMultiplier = 2;
-      }
-
-      const totalIncome = baseIncome * videoMultiplier;
-
-      if (totalIncome > 0) {
-        increaseAura(totalIncome);
+      const aps = getAPS();
+      if (aps > 0) {
+        // Since the interval is in ms, and getAPS is per second
+        // we multiply by (intervalTime / 1000)
+        increaseAura(Math.floor(aps * (intervalTime / 1000)));
       }
     }, intervalTime);
     return () => clearInterval(interval);
-  }, [purchasedPackIds, increaseAura]);
+  }, [intervalTime, increaseAura, getAPS]);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -192,10 +184,21 @@ export const Arena: React.FC = () => {
       ] || 10000;
 
     let rewardMultiplier = 1.0;
-    if (purchasedPackIds.includes("oddly-satisfying")) rewardMultiplier += 0.1;
-    if (purchasedPackIds.includes("meme-vault")) rewardMultiplier += 0.2;
+    let synergyBonus = 0;
+    SHOP_ITEMS.forEach((item) => {
+      const level = getItemLevel(item.id);
+      if (level > 0) {
+        if (item.type === "ACTIVE_MULT") {
+          rewardMultiplier += (item.baseBenefitValue || 0) * level;
+        } else if (item.type === "SYNERGY") {
+          synergyBonus += getAPS() * (item.baseBenefitValue || 0) * level;
+        }
+      }
+    });
 
-    const rewardAmount = Math.floor(baseReward * rewardMultiplier);
+    const rewardAmount = Math.floor(
+      baseReward * rewardMultiplier + synergyBonus
+    );
 
     const funcNameMatch = currentProblem.defaultCode.match(/function\s+(\w+)/);
     const funcName = funcNameMatch ? funcNameMatch[1] : "";

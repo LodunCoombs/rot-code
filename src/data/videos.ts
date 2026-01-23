@@ -37,7 +37,7 @@ export const BRAIN_ROT_VIDEOS: Record<string, Video[]> = {
     { url: "https://www.youtube.com/watch?v=2w2fBF_BfRo", duration: 12118 }, // ASMR compilation
   ],
   "meme-vault": [
-    { url: "https://www.youtube.com/watch/vnJs7ODTvNU", duration: 12 }, // Indonesian Boat Racing Aura Farming
+    { url: "https://www.youtube.com/watch?v=vnJs7ODTvNU", duration: 12 }, // Indonesian Boat Racing Aura Farming
     { url: "https://www.youtube.com/watch?v=uOAvgzd8M6Y", duration: 9225 }, // Skibidi Toilet Episodes
     { url: "https://www.youtube.com/watch?v=awyW_qtaA6k", duration: 104 }, // Brainrot Say The Word On Beat
     { url: "https://www.youtube.com/watch?v=eXGZJS7S2xE", duration: 19 }, // Bob Seven Rings

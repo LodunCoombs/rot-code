@@ -12,7 +12,8 @@ declare global {
 
 // Helper to get YouTube ID from URL
 const getYoutubeId = (url: string) => {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const regExp =
+    /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|watch\/|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   return match && match[2].length === 11 ? match[2] : null;
 };
@@ -303,7 +304,7 @@ export const VideoPlayer: React.FC = () => {
       >
         {videoUrls.map((url, index) => (
           <VideoSlot
-            key={index} // Using index as key is fine here because the number of slots is stable
+            key={`${index}-${url}-${videoStartTimes[index]}`} // Force remount on any change
             index={index}
             url={url}
             startTime={videoStartTimes[index] || 0}

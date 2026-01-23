@@ -76,6 +76,8 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
     buyPack,
     togglePackSelection,
     setAura,
+    getItemLevel,
+    getItemCost,
   } = useStore();
   const [activeTab, setActiveTab] = React.useState<"store" | "ascend">("store");
   const [auraDelta, setAuraDelta] = React.useState<number | null>(null);
@@ -230,7 +232,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                   ).map((item) => {
                     const isOwned = purchasedPackIds.includes(item.id);
                     const isSelected = selectedPackIds.includes(item.id);
-                    const canAfford = aura >= item.cost;
+                    const canAfford = aura >= getItemCost(item.id);
                     const canDeselect =
                       item.category === "feature" ||
                       selectedPacksCount > 1 ||
@@ -272,7 +274,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                 </h4>
                                 {isOwned && (
                                   <span className="px-1.5 py-0.5 rounded-md bg-green-500 text-[10px] text-black font-black uppercase tracking-tighter">
-                                    Lvl 1
+                                    Lvl {getItemLevel(item.id)}
                                   </span>
                                 )}
                               </div>
@@ -306,7 +308,33 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                 isOwned ? "text-green-400" : "text-neutral-500"
                               }`}
                             >
-                              {item.benefit || "None"}
+                              {item.baseBenefitValue
+                                ? `${
+                                    item.type === "PASSIVE" ? "+" : ""
+                                  }${Math.round(
+                                    item.baseBenefitValue *
+                                      getItemLevel(item.id) *
+                                      (item.type.includes("MULT") ||
+                                      item.type === "SYNERGY"
+                                        ? 100
+                                        : 1)
+                                  )}${
+                                    item.type.includes("MULT") ||
+                                    item.type === "SYNERGY"
+                                      ? "%"
+                                      : ""
+                                  } ${
+                                    item.type === "PASSIVE"
+                                      ? "Aura"
+                                      : item.type === "ACTIVE_MULT"
+                                      ? "Problem Aura"
+                                      : item.type === "PASSIVE_MULT"
+                                      ? "Passive"
+                                      : item.type === "SYNERGY"
+                                      ? "Passive Aura to Reward"
+                                      : ""
+                                  }`
+                                : "None"}
                             </span>
                           </div>
                           <div className="flex items-center text-neutral-700">
@@ -317,8 +345,22 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                               Next Level
                             </span>
                             <span className="text-xs font-bold text-white/40">
-                              {item.benefit
-                                ? `Upgraded ${item.benefit}`
+                              {item.baseBenefitValue
+                                ? `${
+                                    item.type === "PASSIVE" ? "+" : ""
+                                  }${Math.round(
+                                    item.baseBenefitValue *
+                                      (getItemLevel(item.id) + 1) *
+                                      (item.type.includes("MULT") ||
+                                      item.type === "SYNERGY"
+                                        ? 100
+                                        : 1)
+                                  )}${
+                                    item.type.includes("MULT") ||
+                                    item.type === "SYNERGY"
+                                      ? "%"
+                                      : ""
+                                  }`
                                 : "???"}
                             </span>
                           </div>
@@ -328,11 +370,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                         <button
                           onClick={() => {
                             playSound(SOUNDS.CLICK);
-                            if (isOwned) {
-                              // Upgrade logic would go here
-                            } else {
-                              buyPack(item.id, item.cost);
-                            }
+                            buyPack(item.id);
                           }}
                           disabled={!canAfford}
                           className={`w-full py-3.5 rounded-2xl font-black text-[11px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 group/btn ${
@@ -367,9 +405,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                 canAfford ? "fill-current" : "fill-neutral-600"
                               }
                             />
-                            {isOwned
-                              ? (item.cost * 1.5).toLocaleString()
-                              : item.cost.toLocaleString()}
+                            {getItemCost(item.id).toLocaleString()}
                           </div>
                         </button>
                       </div>
@@ -381,7 +417,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                     (item) => {
                       const isOwned = purchasedPackIds.includes(item.id);
                       const isSelected = selectedPackIds.includes(item.id);
-                      const canAfford = aura >= item.cost;
+                      const canAfford = aura >= getItemCost(item.id);
                       const canDeselect =
                         item.category === "feature" ||
                         selectedPacksCount > 1 ||
@@ -441,7 +477,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                           : "fill-neutral-700"
                                       }
                                     />
-                                    {item.cost.toLocaleString()}
+                                    {getItemCost(item.id).toLocaleString()}
                                   </div>
                                 )}
                               </div>
@@ -477,7 +513,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                 <button
                                   onClick={() => {
                                     playSound(SOUNDS.CLICK);
-                                    buyPack(item.id, item.cost);
+                                    buyPack(item.id);
                                   }}
                                   disabled={!canAfford}
                                   className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
@@ -588,7 +624,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                         : "fill-neutral-600"
                                     }
                                   />
-                                  {item.cost.toLocaleString()}
+                                  {getItemCost(item.id).toLocaleString()}
                                 </div>
                               )}
                             </div>
@@ -630,7 +666,7 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                           <button
                             onClick={() => {
                               playSound(SOUNDS.CLICK);
-                              buyPack(item.id, item.cost);
+                              buyPack(item.id);
                             }}
                             disabled={!canAfford}
                             className={`mt-4 w-full py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all transform translate-y-2 group-hover:translate-y-0 duration-300 flex items-center justify-center gap-2 ${
@@ -750,19 +786,13 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                           : "fill-neutral-700"
                                       }
                                     />
-                                    {item.cost.toLocaleString()}
+                                    {getItemCost(item.id).toLocaleString()}
                                   </div>
                                 )}
                               </div>
-                              <p
-                                className={`text-sm font-medium leading-relaxed ${
-                                  isLocked
-                                    ? "text-neutral-700"
-                                    : "text-neutral-400"
-                                }`}
-                              >
+                              <p className="text-sm text-neutral-500 leading-relaxed">
                                 {isLocked
-                                  ? "Requires 'Double Vision' upgrade to unlock."
+                                  ? "Locked: Requires Double Vision upgrade."
                                   : item.description}
                               </p>
                             </div>
@@ -777,11 +807,11 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                       togglePackSelection(item.id);
                                     }}
                                     disabled={isSelected}
-                                    activeColor="bg-blue-500"
+                                    activeColor="bg-blue-600"
                                     label={
                                       isSelected
-                                        ? "Max Stim Active"
-                                        : "Enable Max Stim"
+                                        ? "iPad Mode Active"
+                                        : "iPad Mode Inactive"
                                     }
                                   />
                                   {isSelected && (
@@ -790,28 +820,28 @@ export const Shop: React.FC<ShopProps> = ({ isOpen, onClose }) => {
                                     </span>
                                   )}
                                 </div>
-                              ) : isLocked ? (
-                                <div className="w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest border border-neutral-800 text-neutral-700 flex items-center justify-center gap-2 bg-neutral-900/50">
-                                  <Lock size={14} />
-                                  Locked
-                                </div>
                               ) : (
                                 <button
                                   onClick={() => {
                                     playSound(SOUNDS.CLICK);
-                                    buyPack(item.id, item.cost);
+                                    buyPack(item.id);
                                   }}
-                                  disabled={!canAfford}
+                                  disabled={!canAfford || isLocked}
                                   className={`w-full py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
-                                    canAfford
-                                      ? "bg-blue-600 text-white hover:bg-blue-500 hover:scale-105 cursor-pointer shadow-lg shadow-blue-600/20 border border-white/10"
+                                    canAfford && !isLocked
+                                      ? "bg-blue-600 text-white hover:bg-blue-500 hover:scale-105 cursor-pointer shadow-lg shadow-blue-600/20"
                                       : "bg-neutral-800 text-neutral-600 cursor-not-allowed opacity-50"
                                   }`}
                                 >
-                                  {canAfford ? (
+                                  {isLocked ? (
+                                    <>
+                                      <Lock size={14} />
+                                      Prerequisite Required
+                                    </>
+                                  ) : canAfford ? (
                                     <>
                                       <Sparkles size={14} />
-                                      Unlock Max Stimulation
+                                      Activate Ultimate Mode
                                     </>
                                   ) : (
                                     <>
