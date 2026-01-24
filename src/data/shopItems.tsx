@@ -145,7 +145,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     id: "chatgpt-pro",
     name: "ChatGPT Pro",
     description:
-      "Adds a percentage of your total Passive Aura (APS) to every Problem you solve.",
+      "Adds a percentage of your total Passive Aura to every Problem you solve.",
     cost: 75000,
     icon: <MessageSquare className="w-6 h-6" />,
     category: "pack",
